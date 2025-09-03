@@ -13,21 +13,27 @@ document.addEventListener('DOMContentLoaded', () => {
  * Initialize theme system
  */
 function initializeTheme() {
-    // Load current theme from storage
-    chrome.storage.local.get(['currentTheme', 'theme'], (result) => {
-        const currentTheme = result.currentTheme || result.theme || 'classic';
-        applyTheme(currentTheme);
-    });
+    // Check if chrome.storage is available (extension environment)
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+        // Load current theme from storage
+        chrome.storage.local.get(['currentTheme', 'theme'], (result) => {
+            const currentTheme = result.currentTheme || result.theme || 'classic';
+            applyTheme(currentTheme);
+        });
 
-    // Listen for theme changes
-    chrome.storage.onChanged.addListener((changes, namespace) => {
-        if (namespace === 'local' && (changes.currentTheme || changes.theme)) {
-            const newTheme = changes.currentTheme?.newValue || changes.theme?.newValue;
-            if (newTheme) {
-                applyTheme(newTheme);
+        // Listen for theme changes
+        chrome.storage.onChanged.addListener((changes, namespace) => {
+            if (namespace === 'local' && (changes.currentTheme || changes.theme)) {
+                const newTheme = changes.currentTheme?.newValue || changes.theme?.newValue;
+                if (newTheme) {
+                    applyTheme(newTheme);
+                }
             }
-        }
-    });
+        });
+    } else {
+        // Demo mode - use default theme
+        applyTheme('classic');
+    }
 }
 
 /**
@@ -1291,8 +1297,10 @@ function initializeTabs() {
                 }
             });
 
-            // Save active tab to storage
-            chrome.storage.local.set({ activeTab: targetTab });
+            // Save active tab to storage (if available)
+            if (typeof chrome !== 'undefined' && chrome.storage) {
+                chrome.storage.local.set({ activeTab: targetTab });
+            }
 
             // Trigger resize event for proper rendering
             window.dispatchEvent(new Event('resize'));
@@ -1307,9 +1315,14 @@ function initializeOptionsButton() {
     const optionsButton = document.getElementById('options-button');
     if (optionsButton) {
         optionsButton.addEventListener('click', () => {
-            chrome.tabs.create({
-                url: chrome.runtime.getURL('options.html')
-            });
+            if (typeof chrome !== 'undefined' && chrome.tabs && chrome.runtime) {
+                chrome.tabs.create({
+                    url: chrome.runtime.getURL('options.html')
+                });
+            } else {
+                // Demo mode - show notification
+                console.log('Demo mode: Options page would open here');
+            }
         });
     }
 }
@@ -1318,12 +1331,20 @@ function initializeOptionsButton() {
  * Restore the last active tab from storage
  */
 function restoreActiveTab() {
-    chrome.storage.local.get(['activeTab'], (result) => {
-        if (result.activeTab) {
-            const tabButton = document.querySelector(`[data-tab="${result.activeTab}"]`);
-            if (tabButton) {
-                tabButton.click();
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+        chrome.storage.local.get(['activeTab'], (result) => {
+            if (result.activeTab) {
+                const tabButton = document.querySelector(`[data-tab="${result.activeTab}"]`);
+                if (tabButton) {
+                    tabButton.click();
+                }
             }
+        });
+    } else {
+        // Demo mode - activate first tab by default
+        const firstTabButton = document.querySelector('.tab-button');
+        if (firstTabButton) {
+            firstTabButton.click();
         }
-    });
+    }
 }

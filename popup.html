@@ -57,6 +57,21 @@
                     <polyline points="14,2 14,8 20,8" />
                 </svg>
             </button>
+            <button class="tab-button" data-tab="tab-copy" title="Tab List Copy">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+            </button>
+            <button class="tab-button" data-tab="datetime-calc" title="Date/Time Calculator">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                    <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
+                </svg>
+            </button>
             <button class="tab-button options-button" id="options-button" title="Options">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="3" />
@@ -282,6 +297,104 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Tab List Copy Tab -->
+            <div id="tab-copy" class="tab-pane">
+                <div class="tab-copy">
+                    <div class="tab-copy-header">
+                        <h3>Tab List Copy</h3>
+                        <p>Copy all open tabs and paste them to reopen in normal or incognito mode</p>
+                    </div>
+                    
+                    <div class="tab-copy-actions">
+                        <button id="copy-tabs" class="btn-primary">Copy All Tabs</button>
+                        <button id="copy-current-window" class="btn-primary">Copy Current Window</button>
+                    </div>
+                    
+                    <div class="paste-options">
+                        <label for="paste-input">Paste Tab List:</label>
+                        <textarea id="paste-input" placeholder="Paste tab list here to reopen tabs..."></textarea>
+                        <div class="paste-controls">
+                            <button id="open-normal" class="btn-primary">Open in Normal Mode</button>
+                            <button id="open-incognito" class="btn-primary">Open in Incognito Mode</button>
+                            <button id="open-current-window" class="btn-primary">Open in Current Window</button>
+                        </div>
+                    </div>
+                    
+                    <div class="format-options">
+                        <label>Format Options:</label>
+                        <div class="format-checkboxes">
+                            <label><input type="checkbox" id="include-titles" checked> Include Titles</label>
+                            <label><input type="checkbox" id="include-urls" checked> Include URLs</label>
+                            <label><input type="checkbox" id="numbered-list" checked> Numbered List</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Date/Time Calculator Tab -->
+            <div id="datetime-calc" class="tab-pane">
+                <div class="datetime-calculator">
+                    <div class="datetime-header">
+                        <h3>Date/Time Calculator</h3>
+                        <p>Calculate time differences and add/subtract durations</p>
+                    </div>
+                    
+                    <div class="calc-mode-selector">
+                        <button id="mode-difference" class="mode-btn active">Date Difference</button>
+                        <button id="mode-add-subtract" class="mode-btn">Add/Subtract Time</button>
+                    </div>
+                    
+                    <!-- Date Difference Mode -->
+                    <div id="difference-mode" class="calc-mode active">
+                        <div class="date-inputs">
+                            <div class="date-group">
+                                <label>From Date & Time:</label>
+                                <input type="datetime-local" id="from-datetime">
+                            </div>
+                            <div class="date-group">
+                                <label>To Date & Time:</label>
+                                <input type="datetime-local" id="to-datetime">
+                            </div>
+                        </div>
+                        <button id="calculate-difference" class="btn-primary">Calculate Difference</button>
+                    </div>
+                    
+                    <!-- Add/Subtract Mode -->
+                    <div id="add-subtract-mode" class="calc-mode">
+                        <div class="base-date-group">
+                            <label>Base Date & Time:</label>
+                            <input type="datetime-local" id="base-datetime">
+                        </div>
+                        <div class="duration-inputs">
+                            <div class="duration-group">
+                                <label>Add/Subtract:</label>
+                                <select id="operation">
+                                    <option value="add">Add</option>
+                                    <option value="subtract">Subtract</option>
+                                </select>
+                            </div>
+                            <div class="time-duration">
+                                <input type="number" id="duration-days" min="0" value="0" placeholder="0">
+                                <label>D</label>
+                                <input type="number" id="duration-hours" min="0" max="23" value="0" placeholder="0">
+                                <label>H</label>
+                                <input type="number" id="duration-minutes" min="0" max="59" value="0" placeholder="0">
+                                <label>M</label>
+                                <input type="number" id="duration-seconds" min="0" max="59" value="0" placeholder="0">
+                                <label>S</label>
+                            </div>
+                        </div>
+                        <button id="calculate-result" class="btn-primary">Calculate Result</button>
+                    </div>
+                    
+                    <!-- Results Display -->
+                    <div class="results-display">
+                        <div id="calculation-result" class="result-output"></div>
+                        <div id="detailed-breakdown" class="breakdown-output"></div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -292,6 +405,8 @@
     <script src="pomodoro.js"></script>
     <script src="calendar.js"></script>
     <script src="notes.js"></script>
+    <script src="tab-copy.js"></script>
+    <script src="datetime-calc.js"></script>
 </body>
 
 </html>

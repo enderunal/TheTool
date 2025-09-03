@@ -905,6 +905,514 @@ body {
     border: 1px solid var(--theme-accent);
 }
 
+/* Tab List Copy Styles */
+.tab-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+.tab-copy-section {
+    background: var(--theme-surface);
+    border: 1px solid var(--theme-border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--theme-shadow-light);
+}
+
+.tab-copy-section h4 {
+    margin: 0 0 12px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--theme-text-primary);
+}
+
+.tab-copy-controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.tab-copy-controls button,
+.paste-controls button {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--theme-button-primary);
+    color: white;
+    border: 1px solid var(--theme-button-primary);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tab-copy-controls button:hover,
+.paste-controls button:hover {
+    background: var(--theme-button-primary-hover);
+    border-color: var(--theme-button-primary-hover);
+}
+
+.paste-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.paste-options label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--theme-text-secondary);
+}
+
+.paste-options textarea {
+    width: 100%;
+    min-height: 150px;
+    padding: 12px;
+    border: 1px solid var(--theme-input-border);
+    border-radius: 8px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    line-height: 1.4;
+    background: var(--theme-input-background);
+    color: var(--theme-text-primary);
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.paste-options textarea:focus {
+    outline: none;
+    border-color: var(--theme-input-focus);
+    box-shadow: 0 0 0 2px var(--theme-accent-light);
+}
+
+.paste-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tab-copy-options {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.tab-copy-options label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--theme-text-secondary);
+    cursor: pointer;
+}
+
+.tab-copy-options input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--theme-accent);
+}
+
+.tab-copy-status {
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    text-align: center;
+    margin-top: 8px;
+    display: none;
+}
+
+.tab-copy-status.success {
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--theme-success);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.tab-copy-status.error {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--theme-error);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+/* Date/Time Calculator Styles */
+.datetime-calc {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+.calc-mode-selector {
+    display: flex;
+    background: var(--theme-surface-secondary);
+    border-radius: 8px;
+    padding: 4px;
+    gap: 4px;
+}
+
+.calc-mode-selector button {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--theme-text-secondary);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.calc-mode-selector button.active {
+    background: var(--theme-surface);
+    color: var(--theme-text-primary);
+    box-shadow: var(--theme-shadow-light);
+}
+
+.calc-mode {
+    background: var(--theme-surface);
+    border: 1px solid var(--theme-border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--theme-shadow-light);
+    display: none;
+}
+
+.calc-mode.active {
+    display: block;
+}
+
+.calc-mode h4 {
+    margin: 0 0 16px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--theme-text-primary);
+}
+
+.datetime-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.date-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.date-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.date-group label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--theme-text-secondary);
+}
+
+.date-group input {
+    padding: 10px 12px;
+    border: 1px solid var(--theme-input-border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: var(--theme-input-background);
+    color: var(--theme-text-primary);
+}
+
+.date-group input:focus {
+    outline: none;
+    border-color: var(--theme-input-focus);
+    box-shadow: 0 0 0 2px var(--theme-accent-light);
+}
+
+.base-date-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.base-date-group label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--theme-text-secondary);
+}
+
+.base-date-group input {
+    padding: 10px 12px;
+    border: 1px solid var(--theme-input-border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: var(--theme-input-background);
+    color: var(--theme-text-primary);
+}
+
+.base-date-group input:focus {
+    outline: none;
+    border-color: var(--theme-input-focus);
+    box-shadow: 0 0 0 2px var(--theme-accent-light);
+}
+
+.datetime-input-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.datetime-input-row label {
+    min-width: 60px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--theme-text-secondary);
+}
+
+.datetime-input-row input,
+.datetime-input-row select {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid var(--theme-input-border);
+    border-radius: 6px;
+    font-size: 12px;
+    background: var(--theme-input-background);
+    color: var(--theme-text-primary);
+}
+
+.datetime-input-row input:focus,
+.datetime-input-row select:focus {
+    outline: none;
+    border-color: var(--theme-input-focus);
+    box-shadow: 0 0 0 2px var(--theme-accent-light);
+}
+
+.duration-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.duration-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.duration-group label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--theme-text-secondary);
+}
+
+.duration-group select {
+    padding: 10px 12px;
+    border: 1px solid var(--theme-input-border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: var(--theme-input-background);
+    color: var(--theme-text-primary);
+}
+
+.duration-group select:focus {
+    outline: none;
+    border-color: var(--theme-input-focus);
+    box-shadow: 0 0 0 2px var(--theme-accent-light);
+}
+
+.time-duration {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.time-duration input {
+    width: 45px;
+    padding: 4px;
+    border: 1px solid var(--theme-input-border);
+    border-radius: 4px;
+    font-size: 12px;
+    text-align: center;
+    background: var(--theme-input-background);
+    color: var(--theme-text-primary);
+}
+
+.time-duration input:focus {
+    outline: none;
+    border-color: var(--theme-input-focus);
+    box-shadow: 0 0 0 2px var(--theme-accent-light);
+}
+
+.time-duration label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--theme-text-secondary);
+    margin-left: -3px;
+}
+
+.duration-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.duration-input-group label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--theme-text-secondary);
+    text-align: center;
+}
+
+.duration-input-group input {
+    padding: 6px 4px;
+    border: 1px solid var(--theme-input-border);
+    border-radius: 4px;
+    font-size: 11px;
+    text-align: center;
+    background: var(--theme-input-background);
+    color: var(--theme-text-primary);
+}
+
+.calc-button {
+    width: 100%;
+    padding: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--theme-button-primary);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-bottom: 16px;
+}
+
+.calc-button:hover {
+    background: var(--theme-button-primary-hover);
+}
+
+.calc-result {
+    background: var(--theme-surface-tertiary);
+    border: 1px solid var(--theme-border-light);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    min-height: 60px;
+}
+
+.results-display {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.result-output {
+    background: var(--theme-surface-secondary);
+    border: 1px solid var(--theme-border);
+    border-radius: 6px;
+    padding: 12px;
+    color: var(--theme-text-primary);
+    font-size: 14px;
+    font-weight: 500;
+    min-height: 20px;
+    text-align: center;
+}
+
+.breakdown-output {
+    background: var(--theme-surface);
+    border: 1px solid var(--theme-border);
+    border-radius: 6px;
+    padding: 10px;
+    color: var(--theme-text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+    min-height: 16px;
+}
+
+.result-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--theme-text-primary);
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.error-text {
+    font-size: 12px;
+    color: var(--theme-error);
+    text-align: center;
+    font-style: italic;
+}
+
+.calc-breakdown {
+    background: var(--theme-surface);
+    border: 1px solid var(--theme-border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 11px;
+}
+
+.breakdown-section {
+    margin-bottom: 12px;
+}
+
+.breakdown-section:last-child {
+    margin-bottom: 0;
+}
+
+.breakdown-section h5 {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--theme-text-primary);
+}
+
+.breakdown-section p {
+    margin: 0 0 4px 0;
+    color: var(--theme-text-secondary);
+    line-height: 1.4;
+}
+
+.breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.breakdown-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 4px;
+    background: var(--theme-surface-secondary);
+    border-radius: 6px;
+}
+
+.breakdown-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--theme-text-primary);
+    margin-bottom: 2px;
+}
+
+.breakdown-label {
+    font-size: 9px;
+    color: var(--theme-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
 /* Notes Styles */
 .notes {
     display: flex;
