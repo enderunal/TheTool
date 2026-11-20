@@ -336,6 +336,17 @@ class PomodoroTimer {
 
         const message = messages[this.currentPhase] || 'Phase complete!';
 
+        // Use the extension notifications API (backed by the "notifications" permission)
+        if (typeof chrome !== 'undefined' && chrome.notifications) {
+            chrome.notifications.create({
+                type: 'basic',
+                iconUrl: chrome.runtime.getURL('icons/icon128.png'),
+                title: 'Pomodoro Timer',
+                message: message
+            });
+            return;
+        }
+
         if ('Notification' in window) {
             if (Notification.permission === 'granted') {
                 new Notification('Pomodoro Timer', {

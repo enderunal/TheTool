@@ -250,6 +250,17 @@ class Timer {
      * Show browser notification
      */
     showNotification(title, message) {
+        // Use the extension notifications API (backed by the "notifications" permission)
+        if (typeof chrome !== 'undefined' && chrome.notifications) {
+            chrome.notifications.create({
+                type: 'basic',
+                iconUrl: chrome.runtime.getURL('icons/icon128.png'),
+                title: title,
+                message: message
+            });
+            return;
+        }
+
         if ('Notification' in window) {
             if (Notification.permission === 'granted') {
                 new Notification(title, {

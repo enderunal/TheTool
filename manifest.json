@@ -1,12 +1,11 @@
 {
     "manifest_version": 3,
     "name": "TheTool - All-in-One Productivity Tools",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "description": "Quick access calculator, stopwatch, timer, pomodoro, calendar and notes utility",
     "permissions": [
         "storage",
         "notifications",
-        "alarms",
         "tabs",
         "contextMenus"
     ],
