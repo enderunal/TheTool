@@ -1,0 +1,45 @@
+{
+  "name": "the-tool-packager",
+  "version": "1.0.0",
+  "description": "Packaging scripts for The Tool extension.",
+  "private": true,
+  "scripts": {
+    "package": "node package.js",
+    "package-crx": "node package-crx.js",
+    "clean": "node clean.js",
+    "build": "npm run clean && npm run package && npm run package-crx",
+    "generate-key": "node generate-key.js"
+  },
+  "devDependencies": {
+    "adm-zip": "^0.5.10",
+    "archiver": "^5.3.1",
+    "chalk": "^4.1.2",
+    "crx": "^5.0.1"
+  },
+  "files": [
+    "background.js",
+    "calculator.js",
+    "calendar.js",
+    "datetime-calc.js",
+    "icons/",
+    "license.html",
+    "license.js",
+    "manifest.json",
+    "notes.js",
+    "options.html",
+    "options.js",
+    "pomodoro.js",
+    "popup.css",
+    "popup.html",
+    "popup.js",
+    "privacy.html",
+    "privacy.js",
+    "stopwatch.js",
+    "styles/",
+    "tab-copy.js",
+    "timer.js",
+    "LICENSE",
+    "privacy.md",
+    "README.md"
+  ]
+}
