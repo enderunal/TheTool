@@ -86,34 +86,63 @@
             <!-- Calculator Tab -->
             <div id="calculator" class="tab-pane active">
                 <div class="calculator">
-                    <div class="display">
+                    <div class="calc-expr-row">
+                        <input type="text" id="calcExpression" class="calc-expr-input" placeholder="Expression: (120+80)*1.2" autocomplete="off" spellcheck="false" title="Type a full expression and press Enter. Shortcut: ( or E">
+                        <span class="calc-expr-preview" id="calcExprPreview"></span>
+                    </div>
+                    <div class="display" id="calcDisplay" title="Click or Ctrl/Cmd+C to copy. Ctrl/Cmd+V pastes a number or expression.">
+                        <span class="calc-memory-indicator" id="calcMemoryIndicator">M</span>
+                        <span class="calc-toast" id="calcToast"></span>
                         <div class="previous-operand"></div>
                         <div class="current-operand">0</div>
                     </div>
-                    <div class="calculator-grid">
-                        <button class="btn-operator" data-action="clear">C</button>
-                        <button class="btn-operator" data-action="delete">DEL</button>
-                        <button class="btn-operator" data-action="percent">%</button>
-                        <button class="btn-operator" data-operation="÷">÷</button>
+                    <div class="calc-toolbar">
+                        <button type="button" data-action="mc" title="Memory clear (Shift+R)">MC</button>
+                        <button type="button" data-action="mr" title="Memory recall (R)">MR</button>
+                        <button type="button" data-action="mplus" title="Memory add (M)">M+</button>
+                        <button type="button" data-action="mminus" title="Memory subtract (Shift+M)">M−</button>
+                        <button type="button" data-action="negate" title="Negate (N or F9)">±</button>
+                        <button type="button" data-action="percent-tools" title="Percentage tools: tax, discount, change (P)">%…</button>
+                        <button type="button" data-action="history" title="History (H)">⟲</button>
+                        <button type="button" data-action="format" id="calcFormatToggle" class="calc-format-toggle">1,234.5</button>
+                    </div>
+                    <div class="calc-body">
+                        <div class="calculator-grid">
+                            <button class="btn-operator" data-action="clear" title="Clear (Esc, Del, C)">C</button>
+                            <button class="btn-operator" data-action="delete" title="Delete digit (Backspace)">DEL</button>
+                            <button class="btn-operator" data-action="percent" title="Percent (%): 200 + 18% = 236">%</button>
+                            <button class="btn-operator" data-operation="÷">÷</button>
 
-                        <button class="btn-number" data-number="7">7</button>
-                        <button class="btn-number" data-number="8">8</button>
-                        <button class="btn-number" data-number="9">9</button>
-                        <button class="btn-operator" data-operation="×">×</button>
+                            <button class="btn-number" data-number="7">7</button>
+                            <button class="btn-number" data-number="8">8</button>
+                            <button class="btn-number" data-number="9">9</button>
+                            <button class="btn-operator" data-operation="×">×</button>
 
-                        <button class="btn-number" data-number="4">4</button>
-                        <button class="btn-number" data-number="5">5</button>
-                        <button class="btn-number" data-number="6">6</button>
-                        <button class="btn-operator" data-operation="-">-</button>
+                            <button class="btn-number" data-number="4">4</button>
+                            <button class="btn-number" data-number="5">5</button>
+                            <button class="btn-number" data-number="6">6</button>
+                            <button class="btn-operator" data-operation="-">-</button>
 
-                        <button class="btn-number" data-number="1">1</button>
-                        <button class="btn-number" data-number="2">2</button>
-                        <button class="btn-number" data-number="3">3</button>
-                        <button class="btn-operator" data-operation="+">+</button>
+                            <button class="btn-number" data-number="1">1</button>
+                            <button class="btn-number" data-number="2">2</button>
+                            <button class="btn-number" data-number="3">3</button>
+                            <button class="btn-operator" data-operation="+">+</button>
 
-                        <button class="btn-number span-2" data-number="0">0</button>
-                        <button class="btn-number" data-number=".">.</button>
-                        <button class="btn-equals" data-action="equals">=</button>
+                            <button class="btn-number span-2" data-number="0">0</button>
+                            <button class="btn-number" data-number=".">.</button>
+                            <button class="btn-equals" data-action="equals">=</button>
+                        </div>
+                        <div class="calc-panel" id="calcHistoryPanel" hidden>
+                            <div class="calc-panel-header"><span>History</span><button type="button" data-action="history-clear">Clear</button></div>
+                            <ul class="calc-history-list" id="calcHistoryList"></ul>
+                        </div>
+                        <div class="calc-panel" id="calcPercentPanel" hidden>
+                            <div class="calc-percent-inputs">
+                                <label>A <input type="text" id="calcPctA" inputmode="decimal" autocomplete="off" title="Amount (expressions allowed)"></label>
+                                <label>B <input type="text" id="calcPctB" inputmode="decimal" autocomplete="off" title="Rate or second amount"></label>
+                            </div>
+                            <div class="calc-percent-results" id="calcPctResults"></div>
+                        </div>
                     </div>
                 </div>
             </div>

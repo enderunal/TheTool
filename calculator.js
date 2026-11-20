@@ -1,6 +1,208 @@
 /**
  * Calculator functionality
+ *
+ * Keyboard shortcuts (calculator tab active):
+ *   0-9 . ,  digits (numpad decimal key works on every layout)
+ *   + - * / x  operators          Enter / =  equals (repeat to redo last operation)
+ *   Backspace  delete digit        Esc / Del / C  clear
+ *   %  percent                     N / F9  negate (±)
+ *   M  M+     Shift+M  M−          R  MR     Shift+R  MC
+ *   H  history                     P  percentage tools
+ *   ( or E  expression input       ^  power (opens expression input)
+ *   Ctrl/Cmd+C copy result         Ctrl/Cmd+V paste number or expression
  */
+
+const CALC_HISTORY_LIMIT = 20;
+const CALC_FORMATS = {
+    tr: { decimal: ',', group: '.', label: '1.234,5' },
+    en: { decimal: '.', group: ',', label: '1,234.5' }
+};
+
+/** Remove floating point noise (0.1 + 0.2 -> 0.3) */
+function cleanFloat(n) {
+    if (!isFinite(n)) return n;
+    return parseFloat(n.toPrecision(15));
+}
+
+/**
+ * Parse a number written in either format ("1.234,56", "1,234.56", "₺ 1.234,50", "-12,5").
+ * Ambiguous single separators followed by exactly 3 digits ("1.234") follow the selected format.
+ * Returns a canonical string such as "1234.56", or null.
+ */
+function parseLocaleNumber(text, format = 'en') {
+    if (text == null) return null;
+    let s = String(text).trim().replace(/[−‒–]/g, '-');
+    const negative = /^\(.*\)$/.test(s) || /^[^\d]*-/.test(s);
+    s = s.replace(/[^\d.,]/g, '');
+    if (!/\d/.test(s)) return null;
+
+    const dots = (s.match(/\./g) || []).length;
+    const commas = (s.match(/,/g) || []).length;
+    let decimalSep = null;
+
+    if (dots && commas) {
+        decimalSep = s.lastIndexOf('.') > s.lastIndexOf(',') ? '.' : ',';
+    } else if (dots + commas === 1) {
+        const sep = dots ? '.' : ',';
+        const before = s.indexOf(sep);
+        const after = s.length - before - 1;
+        const looksGrouped = after === 3 && before >= 1 && before <= 3 && s[0] !== '0';
+        if (looksGrouped) {
+            const fmt = CALC_FORMATS[format] || CALC_FORMATS.en;
+            decimalSep = sep === fmt.decimal ? sep : null;
+        } else {
+            decimalSep = sep;
+        }
+    } // several identical separators -> they are all grouping separators
+
+    let intPart = s;
+    let fracPart = '';
+    if (decimalSep) {
+        const idx = s.lastIndexOf(decimalSep);
+        intPart = s.slice(0, idx);
+        fracPart = s.slice(idx + 1);
+    }
+    intPart = intPart.replace(/[.,]/g, '').replace(/^0+(?=\d)/, '') || '0';
+    fracPart = fracPart.replace(/[.,]/g, '').replace(/0+$/, '');
+
+    let result = fracPart ? `${intPart}.${fracPart}` : intPart;
+    if (negative && result !== '0') result = '-' + result;
+    return result;
+}
+
+/** Format a canonical number string ("-1234.5") with grouping for display */
+function formatGrouped(raw, format = 'en') {
+    const fmt = CALC_FORMATS[format] || CALC_FORMATS.en;
+    const str = String(raw);
+    if (!/^-?\d+(\.\d*)?$/.test(str)) {
+        // Error, Infinity, exponential notation
+        return /\d/.test(str) ? str.replace('.', fmt.decimal) : str;
+    }
+    const negative = str.startsWith('-');
+    const [intPart, fracPart] = (negative ? str.slice(1) : str).split('.');
+    const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, fmt.group);
+    return (negative ? '-' : '') + grouped + (fracPart !== undefined ? fmt.decimal + fracPart : '');
+}
+
+function tokenizeExpression(text, format) {
+    const opMap = {
+        '+': '+', '-': '-', '*': '*', '×': '*', 'x': '*', 'X': '*',
+        '/': '/', '÷': '/', ':': '/', '^': '^', '%': '%', '(': '(', ')': ')'
+    };
+    const src = String(text).replace(/[−–]/g, '-');
+    const tokens = [];
+    let i = 0;
+    while (i < src.length) {
+        const ch = src[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        if (/[\d.,]/.test(ch)) {
+            let j = i;
+            while (j < src.length && /[\d.,]/.test(src[j])) j++;
+            const num = parseLocaleNumber(src.slice(i, j), format);
+            if (num === null) throw new Error('Invalid number');
+            tokens.push({ type: 'num', value: parseFloat(num) });
+            i = j;
+            continue;
+        }
+        if (opMap[ch]) {
+            tokens.push({ type: 'op', value: opMap[ch] });
+            i++;
+            continue;
+        }
+        throw new Error(`Unexpected "${ch}"`);
+    }
+    return tokens;
+}
+
+/**
+ * Evaluate an arithmetic expression without eval().
+ * Supports + - * / ^ ( ) and calculator-style percent: 200+18% = 236, 200*18% = 36, 50% = 0.5
+ */
+function evaluateExpression(text, format = 'en') {
+    const tokens = tokenizeExpression(text, format);
+    if (!tokens.length) throw new Error('Empty expression');
+    let pos = 0;
+    const isOp = (v) => tokens[pos] && tokens[pos].type === 'op' && tokens[pos].value === v;
+    const toPlain = (t) => (t.pct ? t.v / 100 : t.v);
+
+    function parseExpr() {
+        let left = toPlain(parseTerm());
+        while (isOp('+') || isOp('-')) {
+            const op = tokens[pos++].value;
+            const right = parseTerm();
+            const r = right.pct ? (left * right.v) / 100 : right.v;
+            left = op === '+' ? left + r : left - r;
+        }
+        return { v: left, pct: false };
+    }
+
+    function parseTerm() {
+        const first = parseUnary();
+        if (!(isOp('*') || isOp('/'))) return first;
+        let left = toPlain(first);
+        while (isOp('*') || isOp('/')) {
+            const op = tokens[pos++].value;
+            const right = toPlain(parseUnary());
+            if (op === '/') {
+                if (right === 0) throw new Error('Division by zero');
+                left /= right;
+            } else {
+                left *= right;
+            }
+        }
+        return { v: left, pct: false };
+    }
+
+    function parseUnary() {
+        if (isOp('-')) { pos++; const t = parseUnary(); return { v: -t.v, pct: t.pct }; }
+        if (isOp('+')) { pos++; return parseUnary(); }
+        return parsePower();
+    }
+
+    function parsePower() {
+        const base = parsePostfix();
+        if (isOp('^')) {
+            pos++;
+            const exponent = toPlain(parseUnary());
+            return { v: Math.pow(toPlain(base), exponent), pct: false };
+        }
+        return base;
+    }
+
+    function parsePostfix() {
+        const t = parsePrimary();
+        if (isOp('%')) { pos++; return { v: t.v, pct: true }; }
+        return t;
+    }
+
+    function parsePrimary() {
+        const t = tokens[pos];
+        if (!t) throw new Error('Incomplete expression');
+        if (t.type === 'num') { pos++; return { v: t.value, pct: false }; }
+        if (isOp('(')) {
+            pos++;
+            const inner = parseExpr();
+            if (isOp(')')) pos++;
+            else if (pos < tokens.length) throw new Error('Missing )');
+            return inner;
+        }
+        throw new Error('Unexpected operator');
+    }
+
+    const result = parseExpr();
+    if (pos < tokens.length) throw new Error('Unexpected token');
+    const value = toPlain(result);
+    if (!isFinite(value)) throw new Error('Result is not finite');
+    return cleanFloat(value);
+}
+
+function safeEvaluate(text, format) {
+    try {
+        return String(text).trim() ? evaluateExpression(text, format) : NaN;
+    } catch (_) {
+        return NaN;
+    }
+}
 
 class Calculator {
     constructor() {
@@ -8,9 +210,19 @@ class Calculator {
         this.currentOperand = '0';
         this.operation = undefined;
         this.shouldResetScreen = false;
+        this.waitingForOperand = false;
+        this.lastOperation = null;   // repeated "="
+        this.lastOperand = null;
+        this.lastExpression = null;  // shown on the upper line after "="
+        this.memory = 0;
+        this.history = [];
+        this.percentRate = '20';
+        this.format = (navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en';
+        this.pctRows = [];
 
         this.initializeElements();
         this.initializeEventListeners();
+        this.updateDisplay();
         this.restoreState();
     }
 
@@ -18,81 +230,221 @@ class Calculator {
      * Initialize DOM elements
      */
     initializeElements() {
-        this.previousOperandElement = document.querySelector('.previous-operand');
-        this.currentOperandElement = document.querySelector('.current-operand');
+        this.root = document.getElementById('calculator');
+        this.previousOperandElement = this.root.querySelector('.previous-operand');
+        this.currentOperandElement = this.root.querySelector('.current-operand');
+        this.displayElement = document.getElementById('calcDisplay');
+        this.memoryIndicator = document.getElementById('calcMemoryIndicator');
+        this.toastElement = document.getElementById('calcToast');
+        this.formatToggle = document.getElementById('calcFormatToggle');
+        this.decimalButton = this.root.querySelector('[data-number="."]');
+        this.exprInput = document.getElementById('calcExpression');
+        this.exprPreview = document.getElementById('calcExprPreview');
+        this.historyPanel = document.getElementById('calcHistoryPanel');
+        this.historyList = document.getElementById('calcHistoryList');
+        this.percentPanel = document.getElementById('calcPercentPanel');
+        this.pctA = document.getElementById('calcPctA');
+        this.pctB = document.getElementById('calcPctB');
+        this.pctResults = document.getElementById('calcPctResults');
     }
 
     /**
-     * Initialize event listeners for calculator buttons
+     * Initialize event listeners
      */
     initializeEventListeners() {
-        // Number buttons
-        document.querySelectorAll('[data-number]').forEach(button => {
-            button.addEventListener('click', () => {
+        // All calculator buttons (grid, toolbar, panels) via delegation
+        this.root.addEventListener('click', (e) => {
+            const button = e.target.closest('button');
+            if (!button || !this.root.contains(button)) return;
+            if (button.dataset.number !== undefined) {
+                this.closePanels();
                 this.appendNumber(button.dataset.number);
-            });
-        });
-
-        // Operation buttons
-        document.querySelectorAll('[data-operation]').forEach(button => {
-            button.addEventListener('click', () => {
+            } else if (button.dataset.operation) {
+                this.closePanels();
                 this.chooseOperation(button.dataset.operation);
-            });
+            } else if (button.dataset.action) {
+                this.handleAction(button.dataset.action, button);
+            }
         });
 
-        // Action buttons
-        document.querySelectorAll('[data-action]').forEach(button => {
-            button.addEventListener('click', () => {
-                switch (button.dataset.action) {
-                    case 'clear':
-                        this.clear();
-                        break;
-                    case 'delete':
-                        this.delete();
-                        break;
-                    case 'equals':
-                        this.compute();
-                        break;
-                    case 'percent':
-                        this.percent();
-                        break;
-                }
-            });
-        });
+        this.displayElement.addEventListener('click', () => this.copyResult());
 
         // Keyboard support
         document.addEventListener('keydown', (e) => {
-            if (document.querySelector('#calculator').classList.contains('active')) {
-                this.handleKeyboard(e);
+            if (this.isActive()) this.handleKeyboard(e);
+        });
+
+        // Paste a number or an expression
+        document.addEventListener('paste', (e) => {
+            if (!this.isActive() || this.isEditable(e.target)) return;
+            const text = e.clipboardData ? e.clipboardData.getData('text') : '';
+            if (text) {
+                e.preventDefault();
+                this.pasteText(text);
             }
         });
+
+        // Expression input
+        this.exprInput.addEventListener('input', () => this.updateExpressionPreview());
+        this.exprInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                this.evaluateExpressionInput();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                this.exprInput.value = '';
+                this.updateExpressionPreview();
+                this.exprInput.blur();
+            }
+        });
+
+        // Percentage tools
+        [this.pctA, this.pctB].forEach((input) => {
+            input.addEventListener('input', () => {
+                this.renderPercentResults();
+                if (input === this.pctB) {
+                    const rate = safeEvaluate(this.pctB.value, this.format);
+                    if (!isNaN(rate)) {
+                        this.percentRate = String(rate);
+                        this.saveState();
+                    }
+                }
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const first = this.pctResults.querySelector('button:not(:disabled)');
+                    if (first) first.focus();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    this.closePanels();
+                }
+            });
+        });
+    }
+
+    isActive() {
+        return this.root.classList.contains('active');
+    }
+
+    isEditable(el) {
+        return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+    }
+
+    hasTextSelection() {
+        const selection = window.getSelection();
+        return !!selection && selection.toString().length > 0;
     }
 
     /**
      * Handle keyboard input
      */
     handleKeyboard(e) {
-        if (e.key >= '0' && e.key <= '9') {
-            this.appendNumber(e.key);
-        } else if (e.key === '.') {
-            this.appendNumber('.');
-        } else if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') {
-            const operationMap = {
-                '+': '+',
-                '-': '-',
-                '*': '×',
-                '/': '÷'
-            };
-            this.chooseOperation(operationMap[e.key]);
-        } else if (e.key === 'Enter' || e.key === '=') {
+        if (this.isEditable(e.target)) return;
+        const inPanel = e.target.closest && e.target.closest('.calc-panel');
+        if (inPanel && (e.key === 'Enter' || e.key === ' ')) return; // let focused panel buttons activate
+
+        if (e.ctrlKey || e.metaKey) {
+            if ((e.key === 'c' || e.key === 'C') && !this.hasTextSelection()) {
+                e.preventDefault();
+                this.copyResult();
+            }
+            return; // Ctrl/Cmd+V is handled by the paste event
+        }
+        if (e.altKey) return;
+
+        const key = e.key;
+        const operatorMap = { '+': '+', '-': '-', '*': '×', '/': '÷', 'x': '×', 'X': '×' };
+
+        if (key >= '0' && key <= '9') {
+            this.closePanels();
+            this.appendNumber(key);
+        } else if (key === '.' || key === ',' || e.code === 'NumpadDecimal') {
+            // Numpad decimal key sends ',' on Turkish/European layouts; treat both as decimal point
             e.preventDefault();
+            this.closePanels();
+            this.appendNumber('.');
+        } else if (operatorMap[key]) {
+            e.preventDefault();
+            this.closePanels();
+            this.chooseOperation(operatorMap[key]);
+        } else if (key === 'Enter' || key === '=') {
+            e.preventDefault();
+            this.closePanels();
             this.compute();
-        } else if (e.key === 'Backspace') {
+        } else if (key === 'Backspace') {
+            e.preventDefault();
             this.delete();
-        } else if (e.key === 'Escape') {
+        } else if (key === 'Escape') {
+            // Chrome may close the popup on Escape; Delete / C always work
+            e.preventDefault();
+            if (!this.closePanels()) this.clear();
+        } else if (key === 'Delete' || key === 'Clear' || key === 'c' || key === 'C') {
+            e.preventDefault();
+            this.closePanels();
             this.clear();
-        } else if (e.key === '%') {
+        } else if (key === '%') {
+            e.preventDefault();
             this.percent();
+        } else if (key === 'n' || key === 'N' || key === 'F9') {
+            e.preventDefault();
+            this.negate();
+        } else if (key === 'h' || key === 'H') {
+            e.preventDefault();
+            this.togglePanel('history');
+        } else if (key === 'p' || key === 'P') {
+            e.preventDefault();
+            this.togglePanel('percent');
+        } else if (key === 'm') {
+            this.memoryAdd(1);
+        } else if (key === 'M') {
+            this.memoryAdd(-1);
+        } else if (key === 'r') {
+            this.memoryRecall();
+        } else if (key === 'R') {
+            this.memoryClear();
+        } else if (key === '(' || key === 'e' || key === 'E') {
+            e.preventDefault();
+            this.focusExpression(key === '(' ? '(' : '');
+        } else if (key === '^') {
+            e.preventDefault();
+            this.focusExpression(this.toPlainText(this.currentOperand) + '^');
+        }
+    }
+
+    handleAction(action, button) {
+        switch (action) {
+            case 'clear': this.closePanels(); this.clear(); break;
+            case 'delete': this.delete(); break;
+            case 'equals': this.closePanels(); this.compute(); break;
+            case 'percent': this.percent(); break;
+            case 'negate': this.negate(); break;
+            case 'mc': this.memoryClear(); break;
+            case 'mr': this.memoryRecall(); break;
+            case 'mplus': this.memoryAdd(1); break;
+            case 'mminus': this.memoryAdd(-1); break;
+            case 'history': this.togglePanel('history'); break;
+            case 'percent-tools': this.togglePanel('percent'); break;
+            case 'format': this.toggleFormat(); break;
+            case 'history-clear':
+                this.history = [];
+                this.renderHistory();
+                this.saveHistory();
+                break;
+            case 'history-load': {
+                const item = this.history[Number(button.dataset.index)];
+                this.closePanels();
+                if (item) this.enterValue(item.result);
+                break;
+            }
+            case 'pct-apply': {
+                const row = this.pctRows[Number(button.dataset.index)];
+                if (row && !isNaN(row.value)) {
+                    this.closePanels();
+                    this.setResult(row.value, { text: row.text });
+                }
+                break;
+            }
         }
     }
 
@@ -103,6 +455,11 @@ class Calculator {
         this.currentOperand = '0';
         this.previousOperand = '';
         this.operation = undefined;
+        this.shouldResetScreen = false;
+        this.waitingForOperand = false;
+        this.lastOperation = null;
+        this.lastOperand = null;
+        this.lastExpression = null;
         this.updateDisplay();
         this.saveState();
     }
@@ -111,34 +468,39 @@ class Calculator {
      * Delete last digit
      */
     delete() {
+        // Error / Infinity / exponential results can't be edited digit by digit
+        if (!/^-?[\d.]+$/.test(this.currentOperand)) {
+            this.clear();
+            return;
+        }
         if (this.currentOperand === '0') return;
 
         this.currentOperand = this.currentOperand.toString().slice(0, -1);
         if (this.currentOperand === '' || this.currentOperand === '-') {
             this.currentOperand = '0';
         }
+        this.shouldResetScreen = false;
         this.updateDisplay();
         this.saveState();
     }
 
     /**
- * Append number to display
- */
+     * Append number to display
+     */
     appendNumber(number) {
-        if (this.shouldResetScreen) {
+        if (this.shouldResetScreen || !/\d/.test(this.currentOperand)) {
             this.currentOperand = '0';
             this.shouldResetScreen = false;
+            if (!this.operation) this.lastExpression = null;
         }
+        this.waitingForOperand = false;
 
         if (number === '.' && this.currentOperand.includes('.')) return;
 
         if (this.currentOperand === '0' && number !== '.') {
             this.currentOperand = number;
-        } else {
-            // Much higher limit for better precision - allow up to 50 characters
-            if (this.currentOperand.length < 50) {
-                this.currentOperand = this.currentOperand.toString() + number;
-            }
+        } else if (this.currentOperand.length < 50) {
+            this.currentOperand = this.currentOperand.toString() + number;
         }
 
         this.updateDisplay();
@@ -149,153 +511,448 @@ class Calculator {
      * Choose operation
      */
     chooseOperation(operation) {
-        if (this.currentOperand === '') return;
+        if (!/\d/.test(this.currentOperand)) return;
 
-        if (this.previousOperand !== '') {
-            this.compute();
+        // Operator pressed twice in a row: just switch it
+        if (this.operation && this.waitingForOperand) {
+            this.operation = operation;
+            this.updateDisplay();
+            this.saveState();
+            return;
+        }
+
+        if (this.previousOperand !== '' && this.operation) {
+            this.compute({ chained: true });
+            if (!/\d/.test(this.currentOperand)) return;
         }
 
         this.operation = operation;
         this.previousOperand = this.currentOperand;
         this.currentOperand = '0';
         this.shouldResetScreen = false;
+        this.waitingForOperand = true;
+        this.lastExpression = null;
         this.updateDisplay();
         this.saveState();
     }
 
     /**
-     * Calculate percentage
+     * Percent key: 200 + 18% -> 200 + 36, 200 × 18% -> 200 × 0.18, 18% -> 0.18
      */
     percent() {
         const current = parseFloat(this.currentOperand);
         if (isNaN(current)) return;
 
+        let value;
         if (this.previousOperand !== '' && this.operation) {
-            // If there's a pending operation, calculate percentage of previous operand
             const previous = parseFloat(this.previousOperand);
-            this.currentOperand = ((previous * current) / 100).toString();
+            value = (this.operation === '+' || this.operation === '-')
+                ? (previous * current) / 100
+                : current / 100;
         } else {
-            // Otherwise, just divide by 100
-            this.currentOperand = (current / 100).toString();
+            value = current / 100;
+            this.lastExpression = null;
         }
 
+        this.currentOperand = this.formatNumber(cleanFloat(value));
+        this.shouldResetScreen = true;
+        this.waitingForOperand = false;
         this.updateDisplay();
         this.saveState();
     }
 
     /**
- * Perform calculation with high precision decimal arithmetic
- */
-    compute() {
-        let computation;
-        const prev = parseFloat(this.previousOperand);
-        const current = parseFloat(this.currentOperand);
+     * Toggle sign
+     */
+    negate() {
+        if (!/\d/.test(this.currentOperand) || this.waitingForOperand) return;
+        if (parseFloat(this.currentOperand) === 0) return;
+        this.currentOperand = this.currentOperand.startsWith('-')
+            ? this.currentOperand.slice(1)
+            : '-' + this.currentOperand;
+        if (!this.operation) this.lastExpression = null;
+        this.updateDisplay();
+        this.saveState();
+    }
 
-        if (isNaN(prev) || isNaN(current)) return;
+    /**
+     * Perform calculation
+     */
+    compute({ chained = false } = {}) {
+        let aRaw;
+        let bRaw;
+        let op;
 
-        // Use decimal arithmetic to avoid floating point errors
-        switch (this.operation) {
-            case '+':
-                computation = this.decimalAdd(prev, current);
-                break;
-            case '-':
-                computation = this.decimalSubtract(prev, current);
-                break;
-            case '×':
-                computation = this.decimalMultiply(prev, current);
-                break;
+        if (this.operation && this.previousOperand !== '') {
+            aRaw = this.previousOperand;
+            bRaw = this.currentOperand;
+            op = this.operation;
+        } else if (!chained && this.lastOperation && this.lastOperand !== null) {
+            // Repeat last operation: 5 + 3 = = = -> 8, 11, 14
+            aRaw = this.currentOperand;
+            bRaw = this.lastOperand;
+            op = this.lastOperation;
+        } else {
+            return;
+        }
+
+        const a = parseFloat(aRaw);
+        const b = parseFloat(bRaw);
+        if (isNaN(a) || isNaN(b)) return;
+
+        let result;
+        switch (op) {
+            case '+': result = a + b; break;
+            case '-': result = a - b; break;
+            case '×': result = a * b; break;
             case '÷':
-                if (current === 0) {
+                if (b === 0) {
                     this.currentOperand = 'Error';
                     this.previousOperand = '';
                     this.operation = undefined;
-                    this.updateDisplay();
+                    this.lastOperation = null;
+                    this.lastOperand = null;
+                    this.lastExpression = null;
                     this.shouldResetScreen = true;
+                    this.waitingForOperand = false;
+                    this.updateDisplay();
+                    this.saveState();
                     return;
                 }
-                computation = this.decimalDivide(prev, current);
+                result = a / b;
                 break;
             default:
                 return;
         }
 
-        // Format result
-        this.currentOperand = this.formatNumber(computation);
+        const expr = {
+            a: this.formatNumber(a),
+            op,
+            b: this.formatNumber(b)
+        };
+        this.currentOperand = this.formatNumber(cleanFloat(result));
+        this.lastOperation = op;
+        this.lastOperand = expr.b;
+        this.lastExpression = chained ? null : expr;
         this.operation = undefined;
         this.previousOperand = '';
         this.shouldResetScreen = true;
+        this.waitingForOperand = false;
+        this.addHistory(expr, this.currentOperand);
         this.updateDisplay();
         this.saveState();
     }
 
     /**
-     * High precision decimal addition
+     * Show a computed value (expression / percentage tool) and record it in history
      */
-    decimalAdd(a, b) {
-        // Convert to integers to avoid floating point issues
-        const aStr = a.toString();
-        const bStr = b.toString();
-        const aDecimals = aStr.includes('.') ? aStr.split('.')[1].length : 0;
-        const bDecimals = bStr.includes('.') ? bStr.split('.')[1].length : 0;
-        const maxDecimals = Math.max(aDecimals, bDecimals);
-
-        const multiplier = Math.pow(10, maxDecimals);
-        const aInt = Math.round(a * multiplier);
-        const bInt = Math.round(b * multiplier);
-
-        return (aInt + bInt) / multiplier;
+    setResult(value, expr) {
+        const raw = this.formatNumber(value);
+        this.addHistory(expr, raw);
+        if (this.operation) {
+            // An operation is pending: use the value as its second operand
+            this.enterValue(raw);
+            return;
+        }
+        this.currentOperand = raw;
+        this.previousOperand = '';
+        this.lastExpression = expr;
+        this.lastOperation = null;
+        this.lastOperand = null;
+        this.shouldResetScreen = true;
+        this.waitingForOperand = false;
+        this.updateDisplay();
+        this.saveState();
     }
 
     /**
-     * High precision decimal subtraction
+     * Put a value on the display as the current operand (memory recall, history, paste)
      */
-    decimalSubtract(a, b) {
-        const aStr = a.toString();
-        const bStr = b.toString();
-        const aDecimals = aStr.includes('.') ? aStr.split('.')[1].length : 0;
-        const bDecimals = bStr.includes('.') ? bStr.split('.')[1].length : 0;
-        const maxDecimals = Math.max(aDecimals, bDecimals);
+    enterValue(raw) {
+        if (raw == null || raw === '' || !/\d/.test(String(raw))) return;
+        this.currentOperand = String(raw);
+        this.shouldResetScreen = true;
+        this.waitingForOperand = false;
+        if (!this.operation) this.lastExpression = null;
+        this.updateDisplay();
+        this.saveState();
+    }
 
-        const multiplier = Math.pow(10, maxDecimals);
-        const aInt = Math.round(a * multiplier);
-        const bInt = Math.round(b * multiplier);
+    /* ---------- Memory ---------- */
 
-        return (aInt - bInt) / multiplier;
+    memoryAdd(sign) {
+        const value = parseFloat(this.currentOperand);
+        if (isNaN(value)) return;
+        this.memory = cleanFloat(this.memory + sign * value);
+        this.shouldResetScreen = true;
+        this.updateDisplay();
+        this.saveState();
+        this.showToast(sign > 0 ? 'M+' : 'M−');
+    }
+
+    memoryRecall() {
+        this.enterValue(this.formatNumber(this.memory));
+    }
+
+    memoryClear() {
+        this.memory = 0;
+        this.updateDisplay();
+        this.saveState();
+        this.showToast('Memory cleared');
+    }
+
+    /* ---------- Clipboard ---------- */
+
+    /** Number without grouping, with the selected decimal separator */
+    toPlainText(raw) {
+        const str = String(raw);
+        return /\d/.test(str) ? str.replace('.', CALC_FORMATS[this.format].decimal) : str;
+    }
+
+    async copyResult() {
+        const text = this.toPlainText(this.currentOperand);
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch (_) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            textarea.remove();
+        }
+        this.showToast('Copied');
+    }
+
+    looksLikeExpression(text) {
+        return /[\d)%]\s*[+\-*/×÷^:]\s*[-+(\d.,]/.test(text) || (text.includes('(') && /[+\-*/×÷^]/.test(text));
+    }
+
+    pasteText(text) {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        this.closePanels();
+
+        if (this.looksLikeExpression(trimmed)) {
+            try {
+                this.setResult(evaluateExpression(trimmed, this.format), { text: trimmed });
+                this.showToast('Pasted');
+                return;
+            } catch (_) {
+                // fall back to plain number parsing
+            }
+        }
+
+        const num = parseLocaleNumber(trimmed, this.format);
+        if (num !== null && num.length <= 50) {
+            this.enterValue(num);
+            this.showToast('Pasted');
+        } else {
+            this.showToast('Not a number');
+        }
+    }
+
+    showToast(text) {
+        this.toastElement.textContent = text;
+        this.toastElement.classList.add('visible');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => this.toastElement.classList.remove('visible'), 900);
+    }
+
+    /* ---------- Expression input ---------- */
+
+    focusExpression(prefill) {
+        this.closePanels();
+        this.exprInput.value = prefill;
+        this.exprInput.focus();
+        this.exprInput.setSelectionRange(prefill.length, prefill.length);
+        this.updateExpressionPreview();
+    }
+
+    updateExpressionPreview() {
+        const text = this.exprInput.value.trim();
+        this.exprInput.classList.remove('invalid');
+        const value = safeEvaluate(text, this.format);
+        this.exprPreview.textContent = isNaN(value) ? '' : '= ' + this.formatForDisplay(this.formatNumber(value));
+    }
+
+    evaluateExpressionInput() {
+        const text = this.exprInput.value.trim();
+        if (!text) return;
+        try {
+            const value = evaluateExpression(text, this.format);
+            this.setResult(value, { text });
+            this.exprInput.value = '';
+            this.updateExpressionPreview();
+            this.exprInput.blur();
+        } catch (err) {
+            this.exprInput.classList.add('invalid');
+            this.exprPreview.textContent = err.message;
+        }
+    }
+
+    /* ---------- Panels (history, percentage tools) ---------- */
+
+    togglePanel(name) {
+        const panel = name === 'history' ? this.historyPanel : this.percentPanel;
+        const opening = panel.hidden;
+        this.closePanels();
+        if (!opening) return;
+
+        panel.hidden = false;
+        const toggle = this.root.querySelector(`[data-action="${name === 'history' ? 'history' : 'percent-tools'}"]`);
+        if (toggle) toggle.classList.add('active');
+
+        if (name === 'history') {
+            this.renderHistory();
+        } else {
+            this.openPercentPanel();
+        }
+    }
+
+    /** Close open panels; returns true if something was closed */
+    closePanels() {
+        let closed = false;
+        [this.historyPanel, this.percentPanel].forEach((panel) => {
+            if (!panel.hidden) {
+                const hadFocus = panel.contains(document.activeElement);
+                panel.hidden = true;
+                closed = true;
+                if (hadFocus) document.activeElement.blur();
+            }
+        });
+        this.root.querySelectorAll('.calc-toolbar .active').forEach((b) => b.classList.remove('active'));
+        return closed;
+    }
+
+    addHistory(expr, result) {
+        this.history.unshift({ expr, result, time: Date.now() });
+        if (this.history.length > CALC_HISTORY_LIMIT) this.history.length = CALC_HISTORY_LIMIT;
+        this.saveHistory();
+        if (!this.historyPanel.hidden) this.renderHistory();
+    }
+
+    exprToString(expr) {
+        if (!expr) return '';
+        if (expr.text) return expr.text;
+        return `${this.formatForDisplay(expr.a)} ${expr.op} ${this.formatForDisplay(expr.b)}`;
+    }
+
+    renderHistory() {
+        this.historyList.textContent = '';
+        if (!this.history.length) {
+            const empty = document.createElement('li');
+            empty.className = 'calc-history-empty';
+            empty.textContent = 'No calculations yet';
+            this.historyList.appendChild(empty);
+            return;
+        }
+        this.history.forEach((item, index) => {
+            const li = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'calc-history-item';
+            button.dataset.action = 'history-load';
+            button.dataset.index = String(index);
+            button.title = 'Use this result';
+
+            const exprSpan = document.createElement('span');
+            exprSpan.className = 'calc-history-expr';
+            exprSpan.textContent = `${this.exprToString(item.expr)} =`;
+
+            const resultSpan = document.createElement('span');
+            resultSpan.className = 'calc-history-result';
+            resultSpan.textContent = this.formatForDisplay(item.result);
+
+            button.append(exprSpan, resultSpan);
+            li.appendChild(button);
+            this.historyList.appendChild(li);
+        });
+    }
+
+    openPercentPanel() {
+        const current = parseFloat(this.currentOperand);
+        this.pctA.value = isNaN(current) ? '' : this.toPlainText(this.formatNumber(current));
+        this.pctB.value = this.toPlainText(this.percentRate);
+        this.renderPercentResults();
+        this.pctB.focus();
+        this.pctB.select();
+    }
+
+    renderPercentResults() {
+        const a = safeEvaluate(this.pctA.value, this.format);
+        const b = safeEvaluate(this.pctB.value, this.format);
+        const A = isNaN(a) ? 'A' : this.formatForDisplay(this.formatNumber(a));
+        const B = isNaN(b) ? 'B' : this.formatForDisplay(this.formatNumber(b));
+
+        const rows = [
+            { label: 'B% of A', hint: '18% of 200 = 36', value: (a * b) / 100, text: `${B}% of ${A}` },
+            { label: 'A + B%', hint: 'Add tax / markup: 200 + 18% = 236', value: a * (1 + b / 100), text: `${A} + ${B}%` },
+            { label: 'A − B%', hint: 'Discount: 200 − 18% = 164', value: a * (1 - b / 100), text: `${A} − ${B}%` },
+            { label: 'A excl. B% (net)', hint: 'Net amount of a gross price that includes B% tax: 236 → 200', value: a / (1 + b / 100), text: `${A} excl. ${B}%` },
+            { label: 'B% inside A (tax)', hint: 'Tax amount inside a gross price: 236 incl. 18% → 36', value: a - a / (1 + b / 100), text: `${B}% inside ${A}` },
+            { label: 'A is ?% of B', hint: '36 is 18% of 200', value: b === 0 ? NaN : (a / b) * 100, text: `${A} as % of ${B}`, pct: true },
+            { label: 'Change A → B', hint: 'Percentage change: 200 → 236 = +18%', value: a === 0 ? NaN : ((b - a) / a) * 100, text: `% change ${A} → ${B}`, pct: true, signed: true }
+        ];
+
+        this.pctRows = rows.map((row) => ({ ...row, value: isFinite(row.value) ? cleanFloat(row.value) : NaN }));
+        this.pctResults.textContent = '';
+        this.pctRows.forEach((row, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'calc-pct-row';
+            button.dataset.action = 'pct-apply';
+            button.dataset.index = String(index);
+            button.title = `${row.hint} — click to use`;
+            button.disabled = isNaN(row.value);
+
+            const label = document.createElement('span');
+            label.className = 'calc-pct-label';
+            label.textContent = row.label;
+
+            const value = document.createElement('span');
+            value.className = 'calc-pct-value';
+            if (isNaN(row.value)) {
+                value.textContent = '—';
+            } else {
+                // Display rounded to 4 decimals; clicking uses the full value
+                const formatted = this.formatForDisplay(this.formatNumber(cleanFloat(Math.round(row.value * 1e4) / 1e4)));
+                value.textContent = row.pct ? `${row.signed && row.value > 0 ? '+' : ''}${formatted}%` : formatted;
+            }
+
+            button.append(label, value);
+            this.pctResults.appendChild(button);
+        });
+    }
+
+    /* ---------- Format ---------- */
+
+    toggleFormat() {
+        const oldFormat = this.format;
+        const a = safeEvaluate(this.pctA.value, oldFormat);
+        const b = safeEvaluate(this.pctB.value, oldFormat);
+        this.format = oldFormat === 'tr' ? 'en' : 'tr';
+
+        if (!this.percentPanel.hidden) {
+            if (!isNaN(a)) this.pctA.value = this.toPlainText(this.formatNumber(a));
+            if (!isNaN(b)) this.pctB.value = this.toPlainText(this.formatNumber(b));
+            this.renderPercentResults();
+        }
+        if (!this.historyPanel.hidden) this.renderHistory();
+        this.updateExpressionPreview();
+        this.updateDisplay();
+        this.saveState();
+    }
+
+    formatForDisplay(raw) {
+        return formatGrouped(raw, this.format);
     }
 
     /**
-     * High precision decimal multiplication
+     * Format number for display with high precision
      */
-    decimalMultiply(a, b) {
-        const aStr = a.toString();
-        const bStr = b.toString();
-        const aDecimals = aStr.includes('.') ? aStr.split('.')[1].length : 0;
-        const bDecimals = bStr.includes('.') ? bStr.split('.')[1].length : 0;
-
-        const aInt = parseInt(aStr.replace('.', ''));
-        const bInt = parseInt(bStr.replace('.', ''));
-
-        const result = aInt * bInt;
-        const totalDecimals = aDecimals + bDecimals;
-
-        return result / Math.pow(10, totalDecimals);
-    }
-
-    /**
-     * High precision decimal division
-     */
-    decimalDivide(a, b) {
-        // For division, we use regular division but with higher precision
-        const result = a / b;
-
-        // Round to avoid floating point precision issues
-        const precision = 15;
-        return Math.round(result * Math.pow(10, precision)) / Math.pow(10, precision);
-    }
-
-    /**
- * Format number for display with high precision
- */
     formatNumber(number) {
         if (isNaN(number)) return '0';
 
@@ -309,55 +966,35 @@ class Calculator {
         if (absNumber === 0) return '0';
 
         // Use exponential notation only for extremely large or small numbers
-        if (absNumber >= 1e21) {
-            return number.toExponential(10);
-        }
-
-        if (absNumber < 1e-15) {
-            return number.toExponential(10);
+        if (absNumber >= 1e21 || absNumber < 1e-15) {
+            return number.toExponential(10).replace(/\.?0+e/, 'e');
         }
 
         // For normal range, show full number
         let str = number.toString();
 
-        // If JavaScript already converted to exponential, convert back if reasonable
+        // JavaScript switched to exponential notation (e.g. 1e-7): write it out
         if (str.includes('e')) {
-            const expNumber = parseFloat(str);
-            // Only convert back if it won't be too long
-            if (Math.abs(expNumber) < 1e18) {
-                str = expNumber.toFixed(0);
-                // Remove unnecessary decimal if it's a whole number
-                if (str.endsWith('.0')) {
-                    str = str.slice(0, -2);
-                }
-            } else {
-                return str; // Keep exponential for very large numbers
-            }
+            str = Math.abs(number) >= 1
+                ? number.toFixed(0)
+                : number.toFixed(15).replace(/0+$/, '');
         }
 
         // For decimal numbers, maintain precision but limit display length
         if (str.includes('.')) {
-            const parts = str.split('.');
-            const wholePart = parts[0];
-            const decimalPart = parts[1];
+            const wholePart = str.split('.')[0];
 
             // If the whole number is very long, truncate decimals
             if (wholePart.replace('-', '').length > 12) {
-                str = wholePart; // Show only the whole part
+                str = wholePart;
             } else {
-                // Limit total display to about 20 characters
                 const maxLength = 20;
                 if (str.length > maxLength) {
-                    const availableDecimals = maxLength - wholePart.length - 1; // -1 for the dot
-                    if (availableDecimals > 0) {
-                        str = number.toFixed(availableDecimals);
-                    } else {
-                        str = wholePart;
-                    }
+                    const availableDecimals = maxLength - wholePart.length - 1;
+                    str = availableDecimals > 0 ? number.toFixed(availableDecimals) : wholePart;
                 }
-
                 // Remove trailing zeros
-                str = str.replace(/\.?0+$/, '');
+                if (str.includes('.')) str = str.replace(/\.?0+$/, '');
             }
         }
 
@@ -368,48 +1005,89 @@ class Calculator {
      * Update calculator display
      */
     updateDisplay() {
-        this.currentOperandElement.textContent = this.currentOperand;
+        const current = this.formatForDisplay(this.currentOperand);
+        this.currentOperandElement.textContent = current;
+        this.currentOperandElement.classList.toggle('long', current.length > 14 && current.length <= 20);
+        this.currentOperandElement.classList.toggle('very-long', current.length > 20);
 
+        let upper = '';
         if (this.operation != null) {
-            this.previousOperandElement.textContent = `${this.previousOperand} ${this.operation}`;
-        } else {
-            this.previousOperandElement.textContent = this.previousOperand;
+            upper = `${this.formatForDisplay(this.previousOperand)} ${this.operation}`;
+        } else if (this.lastExpression) {
+            upper = `${this.exprToString(this.lastExpression)} =`;
         }
+        this.previousOperandElement.textContent = upper;
+
+        this.memoryIndicator.classList.toggle('visible', this.memory !== 0);
+        this.memoryIndicator.title = `Memory: ${this.formatForDisplay(this.formatNumber(this.memory))}`;
+
+        const fmt = CALC_FORMATS[this.format];
+        this.formatToggle.textContent = fmt.label;
+        this.formatToggle.title = `Number format: ${fmt.label} (click to switch)`;
+        if (this.decimalButton) this.decimalButton.textContent = fmt.decimal;
     }
 
-    /**
-     * Save calculator state to storage
-     */
+    /* ---------- Storage ---------- */
+
     saveState() {
         chrome.storage.local.set({
             calculatorState: {
                 previousOperand: this.previousOperand,
                 currentOperand: this.currentOperand,
-                operation: this.operation
+                operation: this.operation,
+                shouldResetScreen: this.shouldResetScreen,
+                waitingForOperand: this.waitingForOperand,
+                lastOperation: this.lastOperation,
+                lastOperand: this.lastOperand,
+                lastExpression: this.lastExpression,
+                memory: this.memory,
+                percentRate: this.percentRate,
+                format: this.format
             }
         });
     }
 
-    /**
-     * Restore calculator state from storage
-     */
+    saveHistory() {
+        chrome.storage.local.set({ calculatorHistory: this.history });
+    }
+
     restoreState() {
-        chrome.storage.local.get(['calculatorState'], (result) => {
-            if (result.calculatorState) {
-                this.previousOperand = result.calculatorState.previousOperand || '';
-                this.currentOperand = result.calculatorState.currentOperand || '0';
-                this.operation = result.calculatorState.operation || undefined;
-                this.updateDisplay();
+        chrome.storage.local.get(['calculatorState', 'calculatorHistory'], (result) => {
+            const s = result.calculatorState;
+            if (s) {
+                this.previousOperand = s.previousOperand || '';
+                this.currentOperand = s.currentOperand || '0';
+                this.operation = s.operation || undefined;
+                this.shouldResetScreen = !!s.shouldResetScreen;
+                this.waitingForOperand = !!s.waitingForOperand;
+                this.lastOperation = s.lastOperation || null;
+                this.lastOperand = s.lastOperand ?? null;
+                this.lastExpression = s.lastExpression || null;
+                this.memory = Number(s.memory) || 0;
+                this.percentRate = s.percentRate || '20';
+                if (s.format && CALC_FORMATS[s.format]) this.format = s.format;
             }
+            if (Array.isArray(result.calculatorHistory)) {
+                this.history = result.calculatorHistory.slice(0, CALC_HISTORY_LIMIT);
+            }
+            this.updateDisplay();
         });
     }
 }
 
 // Initialize calculator when DOM is ready
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        new Calculator();
-    });
-} else {
-    new Calculator();
+if (typeof document !== 'undefined') {
+    const initCalculator = () => {
+        if (document.getElementById('calculator')) new Calculator();
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initCalculator);
+    } else {
+        initCalculator();
+    }
+}
+
+// Exported for tests (ignored in the browser)
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { parseLocaleNumber, formatGrouped, evaluateExpression, cleanFloat };
 }
