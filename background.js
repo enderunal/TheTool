@@ -1,242 +1,101 @@
-/**
- * Background service worker for TheTool
- * Handles theme changes and extension lifecycle
- */
+importScripts('pomodoro.js');
 
-// Handle extension installation and updates
-chrome.runtime.onInstalled.addListener((details) => {
-    if (details.reason === 'install') {
-        console.log('TheTool installed');
+/** MV3 alarms survive the popup. Only the worker commits a completed phase. */
+const pending = new Map();
+const clockNames = ['timer', 'pomodoro'];
 
-        // Set default theme
-        chrome.storage.local.set({
-            currentTheme: 'classic',
-            theme: 'classic'
-        });
-    } else if (details.reason === 'update') {
-        console.log('TheTool updated to version', chrome.runtime.getManifest().version);
+function reconcileClock(name) {
+    if (!clockNames.includes(name)) return;
+    if (!pending.has(name)) {
+        pending.set(name, updateClock(name).finally(() => pending.delete(name)));
     }
-});
+    return pending.get(name);
+}
 
-// Handle messages from options page and popup
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    switch (message.type) {
-        case 'themeChanged':
-            // Broadcast theme change to all extension pages
-            broadcastThemeChange(message.theme);
-            sendResponse({ success: true });
-            break;
-
-        case 'getTheme':
-            // Return current theme
-            chrome.storage.local.get(['currentTheme', 'theme'], (result) => {
-                sendResponse({ theme: result.currentTheme || result.theme || 'classic' });
-            });
-            return true; // Async response
-
-        default:
-            console.log('Unknown message type:', message.type);
+async function updateClock(name) {
+    const key = `${name}State`;
+    const state = (await chrome.storage.local.get(key))[key];
+    if (!state?.isRunning) return;
+    const pomodoro = name === 'pomodoro';
+    const phase = state.currentPhase;
+    const settings = state.settings;
+    const seconds = pomodoro ? phaseDuration(state) : state.totalTime;
+    const deadline = state.startTime + seconds * 1000;
+    if (!Number.isFinite(deadline)) return;
+    if (deadline > Date.now()) {
+        await chrome.alarms.create(name, { when: deadline });
+        return;
     }
-});
 
-// Broadcast theme changes to all extension contexts
-function broadcastThemeChange(theme) {
-    // Store the theme
-    chrome.storage.local.set({ currentTheme: theme });
-
-    // Get all extension pages and send theme update
-    chrome.tabs.query({}, (tabs) => {
-        tabs.forEach(tab => {
-            if (tab.url && (tab.url.includes(chrome.runtime.id))) {
-                chrome.tabs.sendMessage(tab.id, {
-                    type: 'themeUpdate',
-                    theme: theme
-                }).catch(() => {
-                    // Ignore errors for tabs that don't have content scripts
-                });
-            }
-        });
+    state.timeRemaining = 0;
+    state.isRunning = false;
+    state.completedAt = deadline;
+    if (pomodoro) {
+        advancePhase(state, deadline);
+        if (state.isRunning) {
+            await chrome.alarms.create(name, { when: state.startTime + state.timeRemaining * 1000 });
+        }
+    }
+    await chrome.storage.local.set({ [key]: state });
+    if (pomodoro ? !settings.soundEnabled : state.isMuted) return;
+    const messages = {
+        focus: 'Focus session complete. Time for a break.',
+        shortBreak: 'Short break complete. Ready to focus?',
+        longBreak: 'Long break complete. Ready to focus?'
+    };
+    await chrome.notifications.create(`${name}-complete`, {
+        type: 'basic',
+        iconUrl: 'icons/icon128.png',
+        title: pomodoro ? 'Pomodoro' : 'Timer finished',
+        message: messages[phase] || 'Your countdown has reached zero.'
     });
 }
 
-// Handle storage changes to sync theme across all contexts
-chrome.storage.onChanged.addListener((changes, namespace) => {
-    if (namespace === 'local' && (changes.currentTheme || changes.theme)) {
-        const newTheme = changes.currentTheme?.newValue || changes.theme?.newValue;
-        if (newTheme) {
-            broadcastThemeChange(newTheme);
-        }
-    }
-});
-
-// Context menu for quick access to options (optional)
+chrome.alarms.onAlarm.addListener(alarm => reconcileClock(alarm.name));
+chrome.runtime.onStartup.addListener(() => clockNames.forEach(reconcileClock));
 chrome.runtime.onInstalled.addListener(() => {
-    chrome.contextMenus.create({
-        id: 'openOptions',
-        title: 'Open TheTool Settings',
-        contexts: ['action']
-    });
+    clockNames.forEach(reconcileClock);
+    chrome.contextMenus.create({ id: 'openOptions', title: 'Open TheTool Settings', contexts: ['action'] });
+});
+chrome.contextMenus.onClicked.addListener(info => {
+    if (info.menuItemId === 'openOptions') chrome.runtime.openOptionsPage();
 });
 
-chrome.contextMenus.onClicked.addListener((info, tab) => {
-    if (info.menuItemId === 'openOptions') {
-        chrome.tabs.create({
-            url: chrome.runtime.getURL('options.html')
-        });
+/** Keep opening the list even if Chrome dismisses the popup when focus changes. */
+async function openTabList({ urls, incognito, currentWindow, targetWindowId }) {
+    if (!Array.isArray(urls) || !urls.length ||
+        !urls.every(url => typeof url === 'string' && /^(https?|chrome|chrome-extension|file):\/\//i.test(url))) {
+        return { success: false, message: 'Check the URLs in the list.' };
+    }
+    if (incognito && !(await chrome.extension.isAllowedIncognitoAccess())) {
+        return { success: false, message: 'Enable “Allow in Incognito” in TheTool’s Chrome extension settings.' };
+    }
+    let opened = 0;
+    if (!currentWindow) {
+        // Use the first URL directly: no stray blank tab or duplicated single URL.
+        const win = await chrome.windows.create({ incognito, url: urls[0] });
+        targetWindowId = win.id;
+        opened++;
+    }
+    // Sequential creation preserves list order without artificial delays.
+    for (const url of urls.slice(opened)) {
+        try {
+            await chrome.tabs.create({ windowId: targetWindowId, url, active: false });
+            opened++;
+        } catch {
+            // Chrome may reject a particular internal URL. Continue the list.
+        }
+    }
+    return { success: opened === urls.length, message: `Opened ${opened} of ${urls.length} tabs.` };
+}
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (message.type === 'openTabsFromList') {
+        openTabList(message).then(respond, () => respond({ success: false, message: 'Chrome could not open this window.' }));
+        return true;
+    }
+    if (message.type === 'clockDue' && clockNames.includes(message.name)) {
+        reconcileClock(message.name).then(() => respond(true), () => respond(false));
+        return true;
     }
 });
-
-// Open tabs from list in the background (prevents popup from closing mid-flow)
-(function registerOpenTabsFromListHandler() {
-    if (!chrome || !chrome.runtime || !chrome.runtime.onMessage) return;
-
-    async function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-    // Helper: check whether the extension is allowed to run in incognito
-    async function isIncognitoAllowed() {
-        return new Promise((resolve) => {
-            try {
-                chrome.extension.isAllowedIncognitoAccess((isAllowed) => resolve(!!isAllowed));
-            } catch (_) {
-                resolve(false);
-            }
-        });
-    }
-
-    // Helper: ensure we have a normal (non-incognito) window to use for fallbacks
-    async function getOrCreateNormalWindowId() {
-        try {
-            const wins = await chrome.windows.getAll({ populate: false });
-            const normal = wins.find(w => !w.incognito && w.type === 'normal');
-            if (normal?.id != null) return normal.id;
-        } catch (_) { /* ignore and create new */ }
-        const nw = await chrome.windows.create({ incognito: false, url: 'about:blank', focused: false });
-        return nw.id;
-    }
-
-    async function openUrlsInWindow(urls, windowId, incognito) {
-        let opened = 0;
-        let failed = 0;
-        for (const rawUrl of urls) {
-            try {
-                const isChromeUrl = rawUrl.startsWith('chrome:') || rawUrl.startsWith('chrome-extension:');
-                // For chrome:// and chrome-extension:// URLs in incognito, use a workaround
-                if (isChromeUrl && incognito) {
-                    const tab = await chrome.tabs.create({ windowId, url: 'about:blank', active: false });
-                    await chrome.tabs.update(tab.id, { url: rawUrl });
-                } else {
-                    await chrome.tabs.create({ windowId, url: rawUrl, active: false });
-                }
-                opened++;
-                // Small pacing to avoid throttling
-                await delay(50);
-            } catch (e) {
-                console.warn('Failed to open URL', rawUrl, e);
-                failed++;
-            }
-        }
-        return { opened, failed };
-    }
-
-    async function createWindow(options) {
-        try {
-            return await chrome.windows.create(options);
-        } catch (error) {
-            console.error('Error creating window:', error);
-            throw error;
-        }
-    }
-
-    async function handle(message, sendResponse) {
-        const { urls = [], incognito = false, currentWindow = false, targetWindowId = null } = message || {};
-        console.log('Background: openTabsFromList received', { urls, incognito, currentWindow, targetWindowId });
-    
-        if (!Array.isArray(urls) || urls.length === 0) {
-            sendResponse?.({ success: false, message: 'No URLs provided' });
-            return;
-        }
-    
-        try {
-            let winId = targetWindowId;
-            let isIncognito = incognito;
-            let modeLabel = 'normal window';
-            const notes = [];
-    
-            if (currentWindow) {
-                modeLabel = 'current window';
-                if (!winId) {
-                    try {
-                        const win = await chrome.windows.getCurrent({ populate: false });
-                        winId = win?.id;
-                        isIncognito = !!win?.incognito;
-                    } catch (e) {
-                        console.warn('Could not get current window, new tab(s) may open in last focused window');
-                    }
-                } else {
-                    const win = await chrome.windows.get(winId, { populate: false });
-                    isIncognito = !!win?.incognito;
-                }
-            } else if (incognito) {
-                modeLabel = 'incognito';
-                try {
-                    const allowed = await isIncognitoAllowed();
-                    if (!allowed) throw new Error('incognito_not_allowed');
-    
-                    const newWin = await createWindow({ incognito: true, url: 'about:blank', focused: true });
-                    winId = newWin?.id;
-                    if (typeof winId !== 'number') throw new Error('incognito_create_failed');
-                } catch (err) {
-                    const normalWin = await createWindow({ incognito: false, url: 'about:blank', focused: true });
-                    winId = normalWin?.id;
-                    isIncognito = false;
-                    modeLabel = 'normal window (fallback from incognito)';
-                    notes.push('Incognito window could not be created. To enable: chrome://extensions → TheTool → Details → Allow in incognito.');
-                }
-            } else {
-                const firstUrl = urls[0] || 'about:blank';
-                const newWin = await createWindow({ incognito: false, url: firstUrl, focused: true });
-                winId = newWin.id;
-                const rest = urls.slice(1);
-                if (rest.length > 0) {
-                    const { opened, failed } = await openUrlsInWindow(rest, winId, false);
-                    let messageText = `Opened ${opened + 1} tab(s) in ${modeLabel}`;
-                    if (failed > 0) messageText += ` (${failed} failed)`;
-                    sendResponse?.({ success: true, message: messageText });
-                    return;
-                }
-            }
-    
-            const { opened, failed } = await openUrlsInWindow(urls, winId, isIncognito);
-    
-            // Cleanup about:blank tab if necessary
-            if (!currentWindow && opened > 0) {
-                try {
-                    const tabsInWin = await chrome.tabs.query({ windowId: winId });
-                    if (tabsInWin.length > 1) {
-                        const blankTab = tabsInWin.find(t => t.url === 'about:blank/');
-                        if (blankTab) await chrome.tabs.remove(blankTab.id);
-                    }
-                } catch (e) {
-                    console.warn('Failed to clean up about:blank tab', e);
-                }
-            }
-    
-            let messageText = `Opened ${opened} tab${opened === 1 ? '' : 's'} in ${modeLabel}`;
-            if (failed > 0) messageText += ` (${failed} failed)`;
-            if (notes.length) messageText += ` — ${notes.join(' ')}`;
-            sendResponse?.({ success: true, message: messageText });
-        } catch (e) {
-            console.error('Background openTabsFromList error:', e);
-            sendResponse?.({ success: false, message: `Error opening tabs: ${e.message}` });
-        }
-    }
-
-    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (message && message.type === 'openTabsFromList') {
-            // Keep the message channel open until we respond after finishing work
-            (async () => { await handle(message, sendResponse); })();
-            return true;
-        }
-        return false;
-    });
-})();

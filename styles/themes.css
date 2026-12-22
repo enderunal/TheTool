@@ -1,0 +1,127 @@
+@font-face {
+    font-family: Inter;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("inter-latin.woff2") format("woff2");
+}
+
+/* The stored theme ID selects both the accent and the native form color scheme. */
+body, .theme-preview {
+    color-scheme: light;
+    --accent: #6146e3;
+    --on-accent: #fff;
+    --surface: #fff;
+    --ink: #191b33;
+    --muted: #60677e;
+    --line: #dfe2ee;
+    --danger: #b32b49;
+    --bg: color-mix(in srgb, var(--accent) 2%, #fafbfd);
+    --soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
+    --hover: color-mix(in srgb, var(--accent) 17%, var(--surface));
+    --mist: color-mix(in srgb, var(--accent) 10%, #f1f5ff);
+    --rail: color-mix(in srgb, var(--accent) 10%, #121522);
+    --glint: #ffffffc9;
+    --shade: #1e244511;
+    --tint: 0deg;
+    accent-color: var(--accent);
+}
+
+:is(body, .theme-preview)[data-theme$="-dark"] {
+    color-scheme: dark;
+    --accent: #baafff;
+    --on-accent: #10101a;
+    --surface: #25283a;
+    --ink: #f7f7fe;
+    --muted: #b9b9ce;
+    --line: #3c4056;
+    --danger: #ff98aa;
+    --bg: color-mix(in srgb, var(--surface) 45%, #0e101a);
+    --mist: color-mix(in srgb, var(--accent) 9%, var(--surface));
+    --rail: #10121e;
+    --glint: #ffffff0b;
+    --shade: #07081455;
+    --soft: color-mix(in srgb, var(--accent) 15%, var(--surface));
+    --hover: color-mix(in srgb, var(--accent) 23%, var(--surface));
+}
+
+:is(body, .theme-preview)[data-theme="gold"]          { --accent: #916400; }
+:is(body, .theme-preview)[data-theme="gold-dark"]     { --accent: #ffda87; --surface: #252018; }
+:is(body, .theme-preview)[data-theme="platinum"]      { --accent: #626979; }
+:is(body, .theme-preview)[data-theme="platinum-dark"] { --accent: #d2d7e3; --surface: #23252b; }
+:is(body, .theme-preview)[data-theme="emerald"]       { --accent: #007452; }
+:is(body, .theme-preview)[data-theme="emerald-dark"]  { --accent: #64dfb0; --surface: #152922; }
+:is(body, .theme-preview)[data-theme="sapphire"]      { --accent: #2456c7; }
+:is(body, .theme-preview)[data-theme="sapphire-dark"] { --accent: #94c3ff; --surface: #18243a; }
+:is(body, .theme-preview)[data-theme="ruby"]          { --accent: #b42744; }
+:is(body, .theme-preview)[data-theme="ruby-dark"]     { --accent: #ff9aaa; --surface: #2b1c22; }
+:is(body, .theme-preview)[data-theme="amethyst"]      { --accent: #7934c5; }
+:is(body, .theme-preview)[data-theme="amethyst-dark"] { --accent: #d4a4ff; --surface: #261c32; }
+:is(body, .theme-preview)[data-theme="copper"]        { --accent: #ae4715; }
+:is(body, .theme-preview)[data-theme="copper-dark"]   { --accent: #ffaf79; --surface: #2b211c; }
+:is(body, .theme-preview)[data-theme="obsidian"]      { --accent: #121215; --ink: #000; }
+:is(body, .theme-preview)[data-theme="obsidian-dark"] { --accent: #fff; --surface: #101010; --bg: #000; }
+:is(body, .theme-preview)[data-theme="steel"]         { --accent: #3c5774; }
+:is(body, .theme-preview)[data-theme="steel-dark"]    { --accent: #aecce5; --surface: #1c2733; }
+:is(body, .theme-preview)[data-theme="midnight"]      { --accent: #282459; }
+:is(body, .theme-preview)[data-theme="midnight-dark"] { --accent: #aaaaff; --surface: #10112b; }
+
+[data-theme^="emerald"] { --tint: -95deg; }
+[data-theme^="sapphire"], [data-theme^="steel"] { --tint: -32deg; }
+[data-theme^="ruby"] { --tint: 92deg; }
+[data-theme^="amethyst"] { --tint: 27deg; }
+[data-theme^="gold"] { --tint: 147deg; }
+[data-theme^="copper"] { --tint: 127deg; }
+[data-theme^="obsidian"], [data-theme^="platinum"] { --saturation: 0; }
+
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font: 13px/1.45 Inter, system-ui, sans-serif;
+    letter-spacing: -.015em;
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    min-width: 0;
+}
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+svg {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.landscape, .focus-scene {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--mist);
+}
+.landscape::before, .focus-scene::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("summit.svg") center / 100% 100% no-repeat;
+    filter: hue-rotate(var(--tint)) saturate(var(--saturation, 1));
+}
+.landscape::before {
+    width: 67%;
+    mask-image: linear-gradient(to right, black 20%, #000a 48%, transparent 94%);
+}

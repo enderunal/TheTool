@@ -1,36 +1,17 @@
 # TheTool - All-in-One Productivity Chrome Extension
 
-A powerful Chrome extension providing instant access to essential productivity tools directly from your browser toolbar. Built with zero animations for lightning-fast performance and complete offline functionality.
+Eight tools in one offline Chrome popup. Pick a tool from the sidebar or use Alt+1 through Alt+8. Settings opens separately and keeps your last tool selected.
 
-## 🚀 Features
+Use the moon or sun in the sidebar to switch the current palette between light and dark. Settings → Appearance previews all 22 choices. A green dot in the sidebar marks a running clock.
 
-### 🧮 **Calculator**
+## Features
 
-![Calculator](screenshots/output/popup_calculator_classic_640x400.png)
-
-### ⏱️ **Stopwatch**
-
-![Stopwatch](screenshots/output/popup_stopwatch_classic_640x400.png)
-
-### ⏰ **Countdown Timer**
-
-![Timer](screenshots/output/popup_timer_classic_640x400.png)
-
-### 🍅 **Pomodoro Timer**
-
-![Pomodoro](screenshots/output/popup_pomodoro_classic_640x400.png)
-
-### 📅 **Calendar**
-
-![Calendar](screenshots/output/popup_calendar_classic_640x400.png)
-
-### 📝 **Notes**
-
-![Notes](screenshots/output/popup_notes_classic_640x400.png)
-
-### ⚙️ **Options Page**
-
-![Options](screenshots/output/options_appearance_classic_640x400.png)
+- Calculator with expressions, percentages, memory and history.
+- Stopwatch with split times and tab-separated lap export.
+- Countdown and Pomodoro with mute controls and background alerts. Chrome may delay alarms while asleep or for short timers. Disable auto-advance in Pomodoro → Durations to stop at each phase.
+- Calendar with ISO weeks and a separate Date math tool for elapsed time and offsets.
+- Searchable, pinned notes with autosave and a detachable editor.
+- Copy tab lists and reopen them in the current window, a new window or Incognito.
 
 ## ⚡ Performance Features
 
@@ -51,7 +32,7 @@ A powerful Chrome extension providing instant access to essential productivity t
 
 ## 🛡️ Privacy & Security
 
-- **No external calls** - Everything runs locally
+- **Offline assets** - Inter, icons and illustrations are bundled with the extension.
 - **No tracking** - Zero analytics or user monitoring  
 - **Minimal permissions** - Only requests necessary access
 - **Open source** - Full code transparency
@@ -61,7 +42,7 @@ A powerful Chrome extension providing instant access to essential productivity t
 
 | Tool | Action | Shortcut |
 |------|--------|----------|
-| **Global** | Switch tools | Alt+1-6 |
+| **Global** | Switch tools | Alt+1–8 or arrow keys on the sidebar |
 | **Calculator** | Numbers/operators | 0-9, +, -, *, / |
 | **Calculator** | Equals | Enter or = |
 | **Calculator** | Clear | Escape |
@@ -75,8 +56,16 @@ A powerful Chrome extension providing instant access to essential productivity t
 | **Pomodoro** | Skip phase | S |
 | **Calendar** | Navigate | Arrow keys |
 | **Calendar** | Go to today | Home |
-| **Notes** | New note | Ctrl+N |
-| **Notes** | Save | Ctrl+S |
+| **Notes** | New note | Ctrl/Cmd+N |
+| **Notes** | Save | Ctrl/Cmd+S |
+
+## Testing
+
+Run `node --test tests/*.test.js` from the project directory. For the unpacked extension smoke test, run `npm ci` and `npx playwright install chromium` inside `screenshots`, then `node --test extension.test.js`. The test uses a disposable Chromium profile and checks all eight tools in each theme. Set `PREVIEWS=1` to save fresh popup and Settings previews in `tmp/`.
+
+## Chrome Web Store
+
+See [[store/README]] for build instructions and the upload checklist. `node packaging/release.js` tests the ZIP and generates five screenshots and two promotional images. The upload ZIP and listing materials are collected under `dist/TheTool-v<version>/`. Only the extension ZIP goes in the dashboard's Package field.
 
 ## 🤝 Contributing
 

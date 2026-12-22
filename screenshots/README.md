@@ -1,6 +1,10 @@
 # TheTool Screenshot Automation
 
-Automated screenshot generation for Chrome Web Store submissions using Playwright.
+For current Chrome Web Store submissions, follow [[../store/README]] and run `node packaging/release.js` from the project root. It uses `store.js` to capture the verified release with sample data in a disposable Chromium profile. The images in `store/` are the upload set.
+
+## Legacy standalone previews
+
+The older commands below generate mock previews in `screenshots/output/`. They do not represent the current extension or its release assets.
 
 ## 📋 Requirements
 

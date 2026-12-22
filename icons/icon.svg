@@ -1,15 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <!-- Background rounded square with premium gradient -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="128" height="128">
   <defs>
-    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    <linearGradient id="tile" x2=".45" y2="1">
+      <stop stop-color="#a796ff"/><stop offset="1" stop-color="#5939e8"/>
+    </linearGradient>
+    <linearGradient id="fold" x2=".55" y2="1">
+      <stop stop-color="#c4baff"/><stop offset=".8" stop-color="#fff"/>
     </linearGradient>
   </defs>
-  
-  <!-- Background rounded square -->
-  <rect x="4" y="4" width="120" height="120" rx="16" ry="16" fill="url(#bgGradient)" stroke="#ffffff" stroke-width="2"/>
-  
-  <!-- Letter T - larger and premium font -->
-  <text x="64" y="88" font-family="Georgia, 'Times New Roman', serif" font-size="80" font-weight="bold" text-anchor="middle" fill="#ffffff" letter-spacing="1">T</text>
+  <rect x="1" y="1" width="34" height="34" rx="10" fill="url(#tile)" stroke="#ac9eff"/>
+  <path fill="url(#fold)" d="M15 14h6v11l-6 4z"/>
+  <path fill="#fff" d="M6 14l5-6h19l-5 6z"/>
+  <path fill="#d4cdff" d="M23 17h5l-5 6z"/>
 </svg>

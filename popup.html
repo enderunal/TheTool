@@ -1,432 +1,367 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>TheTool</title>
+    <link rel="preload" href="styles/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles/themes.css">
     <link rel="stylesheet" href="popup.css">
 </head>
-
 <body>
-    <div class="container">
-        <!-- Tab Navigation -->
-        <div class="tab-nav">
-            <button class="tab-button active" data-tab="calculator" title="Calculator">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="4" y="2" width="16" height="20" rx="2" />
-                    <line x1="8" y1="6" x2="16" y2="6" />
-                    <line x1="8" y1="10" x2="16" y2="10" />
-                </svg>
+    <svg class="symbols" aria-hidden="true">
+        <symbol id="sound" viewBox="0 0 24 24">
+            <path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/>
+            <path d="M15 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
+        </symbol>
+        <symbol id="silent" viewBox="0 0 24 24">
+            <path d="M11 4 5.5 9H2v6h3.5l5.5 5zM16 9l6 6m0-6-6 6"/>
+        </symbol>
+        <symbol id="copy" viewBox="0 0 24 24">
+            <rect x="8" y="8" width="13" height="13" rx="2"/>
+            <path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 1"/>
+        </symbol>
+        <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.5a1 1 0 0 1 1.5-.8l13 7.5a1 1 0 0 1 0 1.6l-13 7.5a1 1 0 0 1-1.5-.8z"/></symbol>
+        <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+        <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a9 9 0 1 1 0 7"/></symbol>
+        <symbol id="left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+        <symbol id="right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+        <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4c5-5 9 5 15 0v11c-6 5-10-5-15 0"/></symbol>
+        <symbol id="dial" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m6 2 2-2m-8 8 3-4"/></symbol>
+        <symbol id="window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h.1"/></symbol>
+        <symbol id="date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h.1m3.9 0h.1M8 17h.1"/></symbol>
+        <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+        <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    </svg>
+    <aside>
+        <div class="brand">
+            <img src="icons/icon48.png" alt="" width="30" height="30">
+            TheTool
+        </div>
+        <div class="rail-heading">Tools <span>Alt + 1–8</span></div>
+        <div class="tab-nav" role="tablist" aria-label="Tools" aria-orientation="vertical">
+            <button class="tab-button" data-tab="calculator">
+                <svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h.1m3.9 0h.1M16 12v5m-8 0h.1m3.9 0h.1"/></svg>
+                Calculator
             </button>
-            <button class="tab-button" data-tab="stopwatch" title="Stopwatch">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="13" r="9" />
-                    <path d="M12 8v5l4 3" />
-                    <rect x="10" y="2" width="4" height="3" rx="2" />
-                    <circle cx="12" cy="13" r="1" fill="currentColor" />
-                </svg>
+            <button class="tab-button" data-tab="stopwatch">
+                <svg><use href="#dial"/></svg>
+                Stopwatch
             </button>
-            <button class="tab-button" data-tab="timer" title="Timer">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3 3" />
-                    <circle cx="12" cy="12" r="1" fill="currentColor" />
-                </svg>
+            <button class="tab-button" data-tab="timer">
+                <svg viewBox="0 0 24 24"><path d="M5 3h14M5 21h14M6 3v3c0 4 6 5 6 6s-6 2-6 6v3m12-18v3c0 4-6 5-6 6s6 2 6 6v3M9 7h6"/></svg>
+                Timer
             </button>
-            <button class="tab-button" data-tab="pomodoro" title="Pomodoro">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 22c-4.97 0-9-4.03-9-9s4.03-9 9-9 9 4.03 9 9-4.03 9-9 9z" />
-                    <path d="M9 4c0-1 0-2 1-2s1 1 1 2" />
-                    <path d="M12 4c0-1 0-2 1-2s1 1 1 2" />
-                    <path d="M8 6c-1-1-2-1-2 0s1 1 2 0" />
-                    <path d="M14 6c1-1 2-1 2 0s-1 1-2 0" />
-                </svg>
+            <button class="tab-button" data-tab="pomodoro">
+                <svg viewBox="0 0 24 24"><path d="M12 7C-1 2 0 21 10 21h4C24 21 25 2 12 7Zm0 0q-1-3 2-5M7 3l5 4 5-4M6 13q0-2 2-3"/></svg>
+                Pomodoro
             </button>
-            <button class="tab-button" data-tab="calendar" title="Calendar">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                    <line x1="16" y1="2" x2="16" y2="6" />
-                    <line x1="8" y1="2" x2="8" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
+            <button class="tab-button" data-tab="calendar">
+                <svg><use href="#date"/></svg>
+                Calendar
             </button>
-            <button class="tab-button" data-tab="notes" title="Notes">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-                    <polyline points="14,2 14,8 20,8" />
-                </svg>
+            <button class="tab-button" data-tab="notes">
+                <svg viewBox="0 0 24 24"><path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9l-6 6H7a3 3 0 0 1-3-3zM14 21v-6h6M8 8h8m-8 4h4"/></svg>
+                Notes
             </button>
-            <button class="tab-button" data-tab="tab-copy" title="Tab List Copy">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                </svg>
+            <button class="tab-button" data-tab="tab-copy">
+                <svg viewBox="0 0 24 24"><rect x="3" y="7" width="15" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v11M3 11h15"/></svg>
+                Tab lists
             </button>
-            <button class="tab-button" data-tab="datetime-calc" title="Date/Time Calculator">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                    <line x1="16" y1="2" x2="16" y2="6" />
-                    <line x1="8" y1="2" x2="8" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                    <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
-                </svg>
-            </button>
-            <button class="tab-button options-button" id="options-button" title="Options">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="3" />
-                    <path
-                        d="m12 1 1.09 3.26L16 5l-0.74 1.23L18 8l-1.23 0.74L16 11l-2.91 0.74L12 15l-1.09-3.26L8 11l0.74-1.23L6 8l1.23-0.74L8 5l2.91-0.74L12 1z" />
-                </svg>
+            <button class="tab-button" data-tab="datetime-calc">
+                <svg viewBox="0 0 24 24"><path d="M9 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2M7 2v4m9-4v4M3 9h10"/><circle cx="17" cy="16" r="5.5"/><path d="M17 13v3l2 1"/></svg>
+                Date math
             </button>
         </div>
-
-        <!-- Tab Content -->
-        <div class="tab-content">
-            <!-- Calculator Tab -->
-            <div id="calculator" class="tab-pane active">
-                <div class="calculator">
-                    <div class="calc-expr-row">
-                        <input type="text" id="calcExpression" class="calc-expr-input" placeholder="Expression: (120+80)*1.2" autocomplete="off" spellcheck="false" title="Type a full expression and press Enter. Shortcut: ( or E">
-                        <span class="calc-expr-preview" id="calcExprPreview"></span>
+        <footer>
+            <button id="options-button">
+                <svg viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3.4-1.4 2v3.6l1.4 2-2 3.4-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3.4 1.4-2v-3.6L3 8.2l2-3.4 2 .2z"/><circle cx="12" cy="12" r="3.5"/></svg>
+                Settings
+            </button>
+            <button id="appearance" aria-label="Dark mode" aria-pressed="false">
+                <svg viewBox="0 0 24 24"><path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/></svg>
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+            </button>
+        </footer>
+    </aside>
+    <main>
+        <section id="calculator" class="tab-pane">
+            <header class="calc-toolbar">
+                <h1>Calculator</h1>
+                <button data-action="percent-tools" aria-expanded="false" aria-controls="calcPercentPanel" title="Percentage tools (P)">
+                    <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M5 19 19 5"/></svg>Percent
+                </button>
+                <button data-action="history" aria-expanded="false" aria-controls="calcHistoryPanel" title="History (H)">
+                    <svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a9 9 0 1 1 0 7m8-9v5l3 2"/></svg>History
+                </button>
+            </header>
+            <div class="readout">
+                <button id="calcDisplay" class="landscape" aria-label="Copy result" title="Copy result (Ctrl/Cmd+C)">
+                    <span class="previous-operand"></span>
+                    <span class="current-operand" aria-live="polite">0</span>
+                    <svg class="copy-icon" aria-hidden="true"><use href="#copy"/></svg>
+                    <span id="calcMemoryIndicator">M</span>
+                </button>
+                <span id="calcToast" role="status"></span>
+                <label class="calc-expr-row">
+                    <i aria-hidden="true">ƒx</i>
+                    <input id="calcExpression" maxlength="512" aria-label="Expression" placeholder="Type an expression" autocomplete="off" spellcheck="false" title="Press Enter to evaluate. Example: (120 + 80) × 1.2">
+                    <span id="calcExprPreview"></span>
+                    <kbd aria-hidden="true">↵</kbd>
+                </label>
+            </div>
+            <div class="memory">
+                <button data-action="mc" title="Clear memory (Shift+R)">MC</button>
+                <button data-action="mr" title="Recall memory (R)">MR</button>
+                <button data-action="mplus" title="Add to memory (M)">M+</button>
+                <button data-action="mminus" title="Subtract from memory (Shift+M)">M−</button>
+                <button data-action="negate" title="Change sign (N or F9)">±</button>
+                <button data-action="format" id="calcFormatToggle">1,234.5</button>
+            </div>
+            <div class="calc-body">
+                <div class="calculator-grid">
+                    <button data-action="clear" title="Clear (Esc, Del, C)">AC</button>
+                    <button data-action="delete" aria-label="Backspace" title="Delete digit (Backspace)">
+                        <svg viewBox="0 0 24 24"><path d="M8 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-6-7zM12 9l6 6m0-6-6 6"/></svg>
+                    </button>
+                    <button data-action="percent" title="Percent (%): 200 + 18% = 236">%</button>
+                    <button data-operation="÷">÷</button>
+                    <button data-number="7">7</button>
+                    <button data-number="8">8</button>
+                    <button data-number="9">9</button>
+                    <button data-operation="×">×</button>
+                    <button data-number="4">4</button>
+                    <button data-number="5">5</button>
+                    <button data-number="6">6</button>
+                    <button data-operation="-">−</button>
+                    <button data-number="1">1</button>
+                    <button data-number="2">2</button>
+                    <button data-number="3">3</button>
+                    <button data-operation="+">+</button>
+                    <button data-number="0">0</button>
+                    <button data-number=".">.</button>
+                    <button class="btn-primary" data-action="equals">=</button>
+                </div>
+                <div class="calc-panel" id="calcHistoryPanel" hidden>
+                    <div class="row"><h2>History</h2><button data-action="history-clear">Clear</button><button data-action="history" aria-label="Close history">×</button></div>
+                    <ul id="calcHistoryList"></ul>
+                </div>
+                <div class="calc-panel" id="calcPercentPanel" hidden>
+                    <div class="row">
+                        <label>A <input id="calcPctA" maxlength="512" inputmode="decimal" autocomplete="off" title="Amount"></label>
+                        <label>B <input id="calcPctB" maxlength="512" inputmode="decimal" autocomplete="off" title="Rate or second amount"></label>
+                        <button data-action="percent-tools" aria-label="Close percentage tools">×</button>
                     </div>
-                    <div class="display" id="calcDisplay" title="Click or Ctrl/Cmd+C to copy. Ctrl/Cmd+V pastes a number or expression.">
-                        <span class="calc-memory-indicator" id="calcMemoryIndicator">M</span>
-                        <span class="calc-toast" id="calcToast"></span>
-                        <div class="previous-operand"></div>
-                        <div class="current-operand">0</div>
-                    </div>
-                    <div class="calc-toolbar">
-                        <button type="button" data-action="mc" title="Memory clear (Shift+R)">MC</button>
-                        <button type="button" data-action="mr" title="Memory recall (R)">MR</button>
-                        <button type="button" data-action="mplus" title="Memory add (M)">M+</button>
-                        <button type="button" data-action="mminus" title="Memory subtract (Shift+M)">M−</button>
-                        <button type="button" data-action="negate" title="Negate (N or F9)">±</button>
-                        <button type="button" data-action="percent-tools" title="Percentage tools: tax, discount, change (P)">%…</button>
-                        <button type="button" data-action="history" title="History (H)">⟲</button>
-                        <button type="button" data-action="format" id="calcFormatToggle" class="calc-format-toggle">1,234.5</button>
-                    </div>
-                    <div class="calc-body">
-                        <div class="calculator-grid">
-                            <button class="btn-operator" data-action="clear" title="Clear (Esc, Del, C)">C</button>
-                            <button class="btn-operator" data-action="delete" title="Delete digit (Backspace)">DEL</button>
-                            <button class="btn-operator" data-action="percent" title="Percent (%): 200 + 18% = 236">%</button>
-                            <button class="btn-operator" data-operation="÷">÷</button>
-
-                            <button class="btn-number" data-number="7">7</button>
-                            <button class="btn-number" data-number="8">8</button>
-                            <button class="btn-number" data-number="9">9</button>
-                            <button class="btn-operator" data-operation="×">×</button>
-
-                            <button class="btn-number" data-number="4">4</button>
-                            <button class="btn-number" data-number="5">5</button>
-                            <button class="btn-number" data-number="6">6</button>
-                            <button class="btn-operator" data-operation="-">-</button>
-
-                            <button class="btn-number" data-number="1">1</button>
-                            <button class="btn-number" data-number="2">2</button>
-                            <button class="btn-number" data-number="3">3</button>
-                            <button class="btn-operator" data-operation="+">+</button>
-
-                            <button class="btn-number span-2" data-number="0">0</button>
-                            <button class="btn-number" data-number=".">.</button>
-                            <button class="btn-equals" data-action="equals">=</button>
-                        </div>
-                        <div class="calc-panel" id="calcHistoryPanel" hidden>
-                            <div class="calc-panel-header"><span>History</span><button type="button" data-action="history-clear">Clear</button></div>
-                            <ul class="calc-history-list" id="calcHistoryList"></ul>
-                        </div>
-                        <div class="calc-panel" id="calcPercentPanel" hidden>
-                            <div class="calc-percent-inputs">
-                                <label>A <input type="text" id="calcPctA" inputmode="decimal" autocomplete="off" title="Amount (expressions allowed)"></label>
-                                <label>B <input type="text" id="calcPctB" inputmode="decimal" autocomplete="off" title="Rate or second amount"></label>
-                            </div>
-                            <div class="calc-percent-results" id="calcPctResults"></div>
-                        </div>
-                    </div>
+                    <div id="calcPctResults"></div>
                 </div>
             </div>
-
-            <!-- Stopwatch Tab -->
-            <div id="stopwatch" class="tab-pane">
-                <div class="stopwatch">
-                    <div class="time-display">
-                        <span id="hours">00</span>:<span id="minutes">00</span>:<span id="seconds">00</span>.<span
-                            id="milliseconds">00</span>
-                    </div>
-                    <div class="lap-times">
-                        <div class="lap-header">
-                            <span>Lap Times</span>
-                            <button id="clearLaps" class="clear-laps">Clear</button>
-                        </div>
-                        <ul id="lapList"></ul>
-                    </div>
-                    <div class="stopwatch-controls">
-                        <button id="startStop" class="btn-primary">Start</button>
-                        <button id="reset" class="btn-secondary">Reset</button>
-                        <button id="lap" class="btn-secondary" disabled>Lap</button>
-                    </div>
+        </section>
+        <section id="stopwatch" class="tab-pane">
+            <header><h1>Stopwatch</h1><button id="copy-laps" disabled><svg><use href="#copy"/></svg>Copy laps</button></header>
+            <div class="clock chronograph">
+                <div id="watch-status" class="signal">Ready</div>
+                <div class="time-display" role="timer"><span id="elapsed">00:00:00</span><small id="milliseconds">.000</small></div>
+                <div class="ruler" aria-hidden="true"></div>
+            </div>
+            <div class="controls">
+                <button id="startStop" class="btn-primary"><svg><use href="#play"/></svg><span>Start</span></button>
+                <button id="lap" disabled><svg><use href="#flag"/></svg>Lap</button>
+                <button id="reset"><svg><use href="#reset-icon"/></svg>Reset</button>
+            </div>
+            <div class="row"><h2>Laps <span id="lap-count">0</span></h2><button id="clearLaps" disabled>Clear laps</button></div>
+            <div class="lap-columns"><span>Lap</span><span>Split</span><span>Elapsed</span></div>
+            <ul id="lapList"></ul>
+            <div class="empty">
+                <svg><use href="#flag"/></svg>
+                <strong>No laps yet</strong>
+                <p>Press <kbd>L</kbd> while running to record a lap.</p>
+            </div>
+        </section>
+        <section id="timer" class="tab-pane">
+            <header><h1>Timer</h1>
+                <button id="timer-mute" class="sound" aria-label="Mute timer"><svg><use href="#sound"/><use href="#silent"/></svg></button>
+            </header>
+            <div class="clock countdown">
+                <div id="timer-status" class="signal">Ready</div>
+                <div class="time-display" role="timer"><span id="timer-hours">00</span><i>:</i><span id="timer-minutes">00</span><i>:</i><span id="timer-seconds">00</span></div>
+                <progress id="timer-progress" value="0" aria-label="Time remaining"></progress>
+            </div>
+            <div class="controls">
+                <button id="timer-start" class="btn-primary"><svg><use href="#play"/></svg><span>Start</span></button>
+                <button id="timer-pause" class="btn-primary" disabled><svg><use href="#pause"/></svg>Pause</button>
+                <button id="timer-reset"><svg><use href="#reset-icon"/></svg>Reset</button>
+            </div>
+            <h2>Quick presets</h2>
+            <div class="timer-presets">
+                <button class="preset-btn" data-time="30">30s</button>
+                <button class="preset-btn" data-time="45">45s</button>
+                <button class="preset-btn" data-time="60">1m</button>
+                <button class="preset-btn" data-time="300">5m</button>
+                <button class="preset-btn" data-time="600">10m</button>
+                <button class="preset-btn" data-time="1800">30m</button>
+            </div>
+            <h2>Custom duration</h2>
+            <div class="timer-input">
+                <label>Hours<input type="number" id="input-hours" min="0" max="23" value="0"></label>
+                <label>Minutes<input type="number" id="input-minutes" min="0" max="59" value="0"></label>
+                <label>Seconds<input type="number" id="input-seconds" min="0" max="59" value="0"></label>
+                <button id="setTimer">Set</button>
+            </div>
+        </section>
+        <section id="pomodoro" class="tab-pane">
+            <header><h1>Pomodoro</h1>
+                <button id="pomodoro-settings-btn" aria-haspopup="dialog"><svg><use href="#tune"/></svg>Durations</button>
+                <button id="mute-toggle" class="sound" aria-label="Mute Pomodoro"><svg><use href="#sound"/><use href="#silent"/></svg></button>
+            </header>
+            <div class="clock focus-scene">
+                <div class="focus-dial">
+                    <svg viewBox="0 0 200 200" aria-hidden="true">
+                        <circle cx="100" cy="100" r="94"/>
+                        <circle id="phase-arc" cx="100" cy="100" r="94" pathLength="1" transform="rotate(-90 100 100)"/>
+                    </svg>
+                    <div id="pomodoro-phase">Focus time</div>
+                    <div class="time-display" role="timer"><span id="pomodoro-minutes">25</span>:<span id="pomodoro-seconds">00</span></div>
+                    <progress id="pomodoro-progress" value="1" aria-label="Phase remaining"></progress>
+                    <div id="pomodoro-session">Session 1</div>
                 </div>
             </div>
-
-            <!-- Timer Tab -->
-            <div id="timer" class="tab-pane">
-                <div class="timer">
-                    <div class="time-display">
-                        <span id="timer-hours">00</span>:<span id="timer-minutes">00</span>:<span
-                            id="timer-seconds">00</span>
+            <div class="controls">
+                <button id="pomodoro-start" class="btn-primary"><svg><use href="#play"/></svg><span>Start</span></button>
+                <button id="pomodoro-pause" class="btn-primary" disabled><svg><use href="#pause"/></svg>Pause</button>
+                <button id="pomodoro-skip"><svg viewBox="0 0 24 24"><path d="m5 5 11 7-11 7zM19 5v14"/></svg>Skip</button>
+                <button id="pomodoro-reset"><svg><use href="#reset-icon"/></svg>Reset</button>
+            </div>
+            <h2>Today</h2>
+            <div class="pomodoro-stats">
+                <div><svg><use href="#dial"/></svg>Focus time<strong id="today-focus">0 min</strong></div>
+                <div><svg><use href="#check"/></svg>Completed<strong id="completed-pomodoros">0</strong></div>
+            </div>
+            <dialog id="pomodoro-settings-dialog" aria-labelledby="pomodoro-settings-heading">
+                <form method="dialog">
+                    <h2 id="pomodoro-settings-heading">Pomodoro settings</h2>
+                    <label>Focus (minutes)<input id="focus-time-setting" type="number" min="1" max="180" required></label>
+                    <label>Short break (minutes)<input id="short-break-setting" type="number" min="1" max="60" required></label>
+                    <label>Long break (minutes)<input id="long-break-setting" type="number" min="1" max="120" required></label>
+                    <label>Sessions per long break<input id="long-break-interval-setting" type="number" min="2" max="20" required></label>
+                    <label><input type="checkbox" id="auto-advance-setting">Start next phase automatically</label>
+                    <div class="controls">
+                        <button value="cancel" formnovalidate>Cancel</button>
+                        <button value="apply" class="btn-primary">Apply</button>
                     </div>
-                    <div class="timer-presets">
-                        <div class="preset-group">
-                            <span class="preset-label">Seconds:</span>
-                            <button class="preset-btn" data-time="30">30s</button>
-                            <button class="preset-btn" data-time="45">45s</button>
+                </form>
+            </dialog>
+        </section>
+        <section id="calendar" class="tab-pane">
+            <header>
+                <h1>Calendar</h1>
+                <button id="today"><svg><use href="#date"/></svg>Today</button>
+                <button id="prev-month" aria-label="Previous month" title="Previous month (Page Up)"><svg><use href="#left"/></svg></button>
+                <button id="next-month" aria-label="Next month" title="Next month (Page Down)"><svg><use href="#right"/></svg></button>
+            </header>
+            <div class="row calendar-header landscape">
+                <select id="month-select" aria-label="Month"></select>
+                <input type="number" id="year-select" aria-label="Year" min="1900" max="2100" required>
+            </div>
+            <div class="week-header"><span title="ISO week">Wk</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+            <div id="calendar-days"></div>
+            <div class="date-footer"><svg><use href="#date"/></svg><output id="selected-day"></output><span id="week-caption"></span></div>
+        </section>
+        <section id="notes" class="tab-pane">
+            <header><h1>Notes</h1>
+                <button id="show-list" aria-controls="notes-list-section"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1"/></svg>All notes</button>
+                <button id="new-note" class="btn-primary"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>New</button>
+            </header>
+            <input type="search" id="search-notes" aria-label="Search notes" placeholder="Search notes">
+            <div class="notes-container" id="notes-container">
+                <div id="note-editor-section" class="note-editor-section">
+                    <div class="paper">
+                        <div class="row paper-meta">
+                            <span id="note-edited"></span>
+                            <button id="expand-notes" aria-label="Open in a larger window" title="Open in a larger window">
+                                <svg viewBox="0 0 24 24"><path d="M14 3h7v7M21 3 11 13m-1-8H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
+                            </button>
                         </div>
-                        <div class="preset-group">
-                            <span class="preset-label">Minutes:</span>
-                            <button class="preset-btn" data-time="60">1m</button>
-                            <button class="preset-btn" data-time="300">5m</button>
-                            <button class="preset-btn" data-time="600">10m</button>
-                            <button class="preset-btn" data-time="1800">30m</button>
-                        </div>
+                        <input id="note-title" aria-label="Note title" placeholder="Untitled">
+                        <textarea id="note-content" aria-label="Note content" placeholder="Start writing…"></textarea>
+                        <span id="note-length"></span>
                     </div>
-                    <div class="timer-input">
-                        <div class="input-group">
-                            <label>H</label>
-                            <input type="number" id="input-hours" min="0" max="23" value="0">
-                        </div>
-                        <div class="input-group">
-                            <label>M</label>
-                            <input type="number" id="input-minutes" min="0" max="59" value="0">
-                        </div>
-                        <div class="input-group">
-                            <label>S</label>
-                            <input type="number" id="input-seconds" min="0" max="59" value="0">
-                        </div>
-                        <button id="setTimer" class="btn-secondary">Set</button>
-                    </div>
-                    <div class="timer-controls">
-                        <button id="timer-start" class="btn-primary">Start</button>
-                        <button id="timer-pause" class="btn-secondary">Pause</button>
-                        <button id="timer-reset" class="btn-secondary">Reset</button>
+                    <div class="row note-actions">
+                        <button id="delete-note" aria-label="Delete note" title="Delete note"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>
+                        <button id="save-note"><svg><use href="#check"/></svg>Save</button>
                     </div>
                 </div>
-            </div>
-
-            <!-- Pomodoro Tab -->
-            <div id="pomodoro" class="tab-pane">
-                <div class="pomodoro">
-                    <div class="pomodoro-status">
-                        <div id="pomodoro-phase">Focus Time</div>
-                        <div id="pomodoro-session">Session 1</div>
+                <div class="notes-list-section hidden" id="notes-list-section">
+                    <div class="row notes-list-header">
+                        <h2 id="note-list-count">All notes</h2>
+                        <button id="hide-list" aria-label="Close notes list">×</button>
                     </div>
-                    <div class="time-display">
-                        <span id="pomodoro-minutes">25</span>:<span id="pomodoro-seconds">00</span>
-                    </div>
-                    <div class="pomodoro-controls">
-                        <button id="pomodoro-start" class="btn-primary">Start</button>
-                        <button id="pomodoro-pause" class="btn-secondary">Pause</button>
-                        <button id="pomodoro-skip" class="btn-secondary">Skip</button>
-                        <button id="pomodoro-reset" class="btn-secondary">Reset</button>
-                    </div>
-                    <div class="pomodoro-stats">
-                        <div class="stat">
-                            <span class="stat-label">Total Focus</span>
-                            <span id="today-focus">0 min</span>
-                        </div>
-                        <div class="stat">
-                            <span class="stat-label">Completed</span>
-                            <span id="completed-pomodoros">0</span>
-                        </div>
-                    </div>
-                    <div class="pomodoro-settings">
-                        <button id="pomodoro-settings-btn" class="btn-secondary">Settings</button>
-                        <button id="mute-toggle" class="btn-secondary">🔊</button>
-                    </div>
+                    <div id="notes-sidebar"></div>
                 </div>
             </div>
-
-            <!-- Calendar Tab -->
-            <div id="calendar" class="tab-pane">
-                <div class="calendar">
-                    <div class="calendar-header">
-                        <button id="prev-month" class="nav-btn">‹</button>
-                        <div class="month-year-selector">
-                            <select id="month-select">
-                                <option value="0">January</option>
-                                <option value="1">February</option>
-                                <option value="2">March</option>
-                                <option value="3">April</option>
-                                <option value="4">May</option>
-                                <option value="5">June</option>
-                                <option value="6">July</option>
-                                <option value="7">August</option>
-                                <option value="8">September</option>
-                                <option value="9">October</option>
-                                <option value="10">November</option>
-                                <option value="11">December</option>
-                            </select>
-                            <input type="number" id="year-select" min="1900" max="2100" value="2025">
-                        </div>
-                        <button id="next-month" class="nav-btn">›</button>
+            <span id="note-status" role="status"></span>
+            <dialog id="notes-delete-dialog" aria-labelledby="delete-heading">
+                <form method="dialog">
+                    <h2 id="delete-heading">Delete this note?</h2>
+                    <p>This can’t be undone.</p>
+                    <div class="dialog-actions">
+                        <button value="cancel" autofocus>Cancel</button>
+                        <button class="btn-primary" value="delete">Delete</button>
                     </div>
-                    <div class="calendar-grid">
-                        <div class="week-header">
-                            <div class="week-number-header">W</div>
-                            <div class="day-header">Mo</div>
-                            <div class="day-header">Tu</div>
-                            <div class="day-header">We</div>
-                            <div class="day-header">Th</div>
-                            <div class="day-header">Fr</div>
-                            <div class="day-header">Sa</div>
-                            <div class="day-header">Su</div>
-                        </div>
-                        <div id="calendar-days"></div>
-                    </div>
+                </form>
+            </dialog>
+        </section>
+        <section id="tab-copy" class="tab-pane">
+            <header><h1>Tab lists</h1></header>
+            <div class="export-box">
+                <h2>Copy open tabs</h2>
+                <div class="format-options">
+                    <label><input type="checkbox" id="include-titles" checked> Titles</label>
+                    <label><input type="checkbox" id="include-urls" checked> URLs</label>
+                    <label><input type="checkbox" id="numbered-list" checked> Numbering</label>
+                </div>
+                <div class="controls">
+                    <button id="copy-current-window" class="btn-primary"><svg><use href="#window"/></svg>This window</button>
+                    <button id="copy-tabs"><svg><use href="#copy"/></svg>All windows</button>
                 </div>
             </div>
-
-            <!-- Notes Tab -->
-            <div id="notes" class="tab-pane">
-                <div class="notes">
-                    <div class="notes-search">
-                        <input type="text" id="search-notes" placeholder="Search notes...">
-                    </div>
-
-                    <div class="notes-container" id="notes-container">
-                        <!-- Note Editor (Default View) -->
-                        <div class="note-editor-section" id="note-editor-section">
-                            <div class="editor-controls-row">
-                                <button id="new-note" class="btn-primary">New</button>
-                                <button id="save-note" class="btn-secondary">Save</button>
-                                <button id="delete-note" class="btn-secondary">Delete</button>
-                                <div class="spacer"></div>
-                                <button id="show-list" class="btn-secondary" title="Show Notes List">Notes</button>
-                                <button id="expand-notes" class="btn-secondary" title="Expand Notes">⛶</button>
-                            </div>
-                            <div class="editor-title-row">
-                                <input type="text" id="note-title" placeholder="Note title...">
-                            </div>
-                            <textarea id="note-content" placeholder="Start writing your note..."></textarea>
-                        </div>
-
-                        <!-- Notes List (Hidden by default) -->
-                        <div class="notes-list-section hidden" id="notes-list-section">
-                            <div class="notes-list-header">
-                                <span>Notes List</span>
-                                <div class="header-buttons">
-                                    <button id="new-note-list" class="btn-primary">New</button>
-                                    <button id="hide-list" class="hide-btn" title="Hide Notes List">×</button>
-                                </div>
-                            </div>
-                            <div id="notes-sidebar">
-                                <!-- Notes list will be populated here -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="row">
+                <h2><label for="paste-input">Reopen tabs</label></h2>
+                <span id="link-count" aria-live="polite"></span>
             </div>
-
-            <!-- Tab List Copy Tab -->
-            <div id="tab-copy" class="tab-pane">
-                <div class="tab-copy">
-                    <div class="tab-copy-header">
-                        <h3>Tab List Copy</h3>
-                        <p>Copy all open tabs and paste them to reopen in normal or incognito mode</p>
-                    </div>
-                    
-                    <div class="tab-copy-actions">
-                        <button id="copy-tabs" class="btn-primary">Copy All Tabs</button>
-                        <button id="copy-current-window" class="btn-primary">Copy Current Window</button>
-                    </div>
-                    
-                    <div class="paste-options">
-                        <label for="paste-input">Paste Tab List:</label>
-                        <textarea id="paste-input" placeholder="Paste tab list here to reopen tabs..."></textarea>
-                        <div class="paste-controls">
-                            <button id="open-normal" class="btn-primary">Open in Normal Mode</button>
-                            <button id="open-incognito" class="btn-primary">Open in Incognito Mode</button>
-                            <button id="open-current-window" class="btn-primary">Open in Current Window</button>
-                        </div>
-                    </div>
-                    
-                    <div class="format-options">
-                        <label>Format Options:</label>
-                        <div class="format-checkboxes">
-                            <label><input type="checkbox" id="include-titles" checked> Include Titles</label>
-                            <label><input type="checkbox" id="include-urls" checked> Include URLs</label>
-                            <label><input type="checkbox" id="numbered-list" checked> Numbered List</label>
-                        </div>
-                    </div>
-                </div>
+            <textarea id="paste-input" placeholder="Paste a tab list or one URL per line" spellcheck="false"></textarea>
+            <div class="controls">
+                <button id="open-current-window"><svg><use href="#window"/></svg>This window</button>
+                <button id="open-normal"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>New window</button>
+                <button id="open-incognito"><svg viewBox="0 0 24 24"><path d="M2 11h20M5 11l3-8 4 1 4-1 3 8M9 17q3-3 6 0"/><circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/></svg>Incognito</button>
             </div>
-
-            <!-- Date/Time Calculator Tab -->
-            <div id="datetime-calc" class="tab-pane">
-                <div class="datetime-calculator">
-                    <div class="datetime-header">
-                        <h3>Date/Time Calculator</h3>
-                        <p>Calculate time differences and add/subtract durations</p>
-                    </div>
-                    
-                    <div class="calc-mode-selector">
-                        <button id="mode-difference" class="mode-btn active">Date Difference</button>
-                        <button id="mode-add-subtract" class="mode-btn">Add/Subtract Time</button>
-                    </div>
-                    
-                    <!-- Date Difference Mode -->
-                    <div id="difference-mode" class="calc-mode active">
-                        <div class="date-inputs">
-                            <div class="date-group">
-                                <label>From Date & Time:</label>
-                                <input type="datetime-local" id="from-datetime">
-                            </div>
-                            <div class="date-group">
-                                <label>To Date & Time:</label>
-                                <input type="datetime-local" id="to-datetime">
-                            </div>
-                        </div>
-                        <button id="calculate-difference" class="btn-primary">Calculate Difference</button>
-                    </div>
-                    
-                    <!-- Add/Subtract Mode -->
-                    <div id="add-subtract-mode" class="calc-mode">
-                        <div class="base-date-group">
-                            <label>Base Date & Time:</label>
-                            <input type="datetime-local" id="base-datetime">
-                        </div>
-                        <div class="duration-inputs">
-                            <div class="duration-group">
-                                <label>Add/Subtract:</label>
-                                <select id="operation">
-                                    <option value="add">Add</option>
-                                    <option value="subtract">Subtract</option>
-                                </select>
-                            </div>
-                            <div class="time-duration">
-                                <input type="number" id="duration-days" min="0" value="0" placeholder="0">
-                                <label>D</label>
-                                <input type="number" id="duration-hours" min="0" max="23" value="0" placeholder="0">
-                                <label>H</label>
-                                <input type="number" id="duration-minutes" min="0" max="59" value="0" placeholder="0">
-                                <label>M</label>
-                                <input type="number" id="duration-seconds" min="0" max="59" value="0" placeholder="0">
-                                <label>S</label>
-                            </div>
-                        </div>
-                        <button id="calculate-result" class="btn-primary">Calculate Result</button>
-                    </div>
-                    
-                    <!-- Results Display -->
-                    <div class="results-display">
-                        <div id="calculation-result" class="result-output"></div>
-                        <div id="detailed-breakdown" class="breakdown-output"></div>
-                    </div>
-                </div>
+            <output id="tab-status"></output>
+        </section>
+        <section id="datetime-calc" class="tab-pane">
+            <header><h1>Date math</h1><span class="local-time">Local time</span></header>
+            <div class="controls modes">
+                <button id="mode-difference" aria-pressed="true">Difference</button>
+                <button id="mode-add-subtract" aria-pressed="false">Add or subtract</button>
             </div>
-        </div>
-    </div>
-
+            <form id="difference-mode">
+                <label>From<input type="datetime-local" id="from-datetime" required></label>
+                <button type="button" id="swap-dates" aria-label="Swap dates" title="Swap dates"><svg viewBox="0 0 24 24"><path d="M7 20V4L3 8m14-4v16l4-4"/></svg></button>
+                <label>To<input type="datetime-local" id="to-datetime" required></label>
+                <button class="btn-primary">Calculate difference</button>
+            </form>
+            <form id="add-subtract-mode" hidden>
+                <label>Start date and time<input type="datetime-local" id="base-datetime" required></label>
+                <div class="duration">
+                    <select id="operation" aria-label="Operation"><option value="add">Add</option><option value="subtract">Subtract</option></select>
+                    <label>Days<input type="number" id="duration-days" min="0" value="0"></label>
+                    <label>Hours<input type="number" id="duration-hours" min="0" max="23" value="0"></label>
+                    <label>Min<input type="number" id="duration-minutes" min="0" max="59" value="0"></label>
+                    <label>Sec<input type="number" id="duration-seconds" min="0" max="59" value="0"></label>
+                </div>
+                <button class="btn-primary">Calculate date</button>
+            </form>
+            <output id="calculation-result"></output>
+        </section>
+    </main>
     <script src="popup.js"></script>
     <script src="calculator.js"></script>
     <script src="stopwatch.js"></script>
@@ -437,5 +372,4 @@
     <script src="tab-copy.js"></script>
     <script src="datetime-calc.js"></script>
 </body>
-
 </html>

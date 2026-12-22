@@ -31,13 +31,13 @@ async function generateIcons() {
         for (const size of sizes) {
             const outputPath = path.join(__dirname, `icon${size}.png`);
 
-            await sharp(svgBuffer)
-                .resize(size, size)
-                .png({
-                    quality: 100,
-                    compressionLevel: 9
-                })
-                .toFile(outputPath);
+            // Keep 16px of transparent space around the square Chrome Web Store icon.
+            const edge = size === 128 ? 96 : size;
+            const image = sharp(svgBuffer).resize(edge, edge);
+            if (size === 128) {
+                image.extend({ top: 16, bottom: 16, left: 16, right: 16, background: '#00000000' });
+            }
+            await image.png({ compressionLevel: 9 }).toFile(outputPath);
 
             console.log(`✓ Generated ${outputPath}`);
         }
@@ -46,6 +46,7 @@ async function generateIcons() {
 
     } catch (error) {
         console.error('Error generating icons:', error);
+        process.exitCode = 1;
     }
 }
 

@@ -20,8 +20,32 @@ const CALC_FORMATS = {
 
 /** Remove floating point noise (0.1 + 0.2 -> 0.3) */
 function cleanFloat(n) {
-    if (!isFinite(n)) return n;
+    if (!isFinite(n) || Number.isInteger(n)) return n;
     return parseFloat(n.toPrecision(15));
+}
+
+/** Avoid rounding digits away when operating on long decimal strings. */
+function decimalOperation(left, op, right) {
+    const [a, b] = [left, right].map(String);
+    if (![a, b].every(s => /^-?\d+(\.\d*)?$/.test(s) && s.length <= 100)) return null;
+    const places = s => s.split('.')[1]?.length || 0;
+    const scale = Math.max(places(a), places(b));
+    const integer = s => BigInt(s.replace('.', '')) * 10n ** BigInt(scale - places(s));
+    const x = integer(a);
+    const y = integer(b);
+    let value;
+    let digits = scale;
+    if (op === '+') value = x + y;
+    else if (op === '-') value = x - y;
+    else if (op === '×') {
+        value = x * y;
+        digits *= 2;
+    } else if (op === '÷' && y !== 0n && x % y === 0n) {
+        return String(x / y);
+    } else return null;
+    const str = String(value < 0n ? -value : value).padStart(digits + 1, '0');
+    const raw = digits ? `${str.slice(0, -digits)}.${str.slice(-digits)}`.replace(/\.?0+$/, '') : str;
+    return (value < 0n ? '-' : '') + raw;
 }
 
 /**
@@ -90,6 +114,7 @@ function tokenizeExpression(text, format) {
         '/': '/', '÷': '/', ':': '/', '^': '^', '%': '%', '(': '(', ')': ')'
     };
     const src = String(text).replace(/[−–]/g, '-');
+    if (src.length > 512) throw new Error('Expression too long');
     const tokens = [];
     let i = 0;
     while (i < src.length) {
@@ -98,9 +123,13 @@ function tokenizeExpression(text, format) {
         if (/[\d.,]/.test(ch)) {
             let j = i;
             while (j < src.length && /[\d.,]/.test(src[j])) j++;
-            const num = parseLocaleNumber(src.slice(i, j), format);
+            const literal = src.slice(i, j);
+            if (/[.,]{2}/.test(literal)) throw new Error('Invalid number');
+            const num = parseLocaleNumber(literal, format);
             if (num === null) throw new Error('Invalid number');
-            tokens.push({ type: 'num', value: parseFloat(num) });
+            const exponent = /^[eE][+-]?\d+/.exec(src.slice(j))?.[0] || '';
+            j += exponent.length;
+            tokens.push({ type: 'num', value: Number(num + exponent) });
             i = j;
             continue;
         }
@@ -183,7 +212,7 @@ function evaluateExpression(text, format = 'en') {
             pos++;
             const inner = parseExpr();
             if (isOp(')')) pos++;
-            else if (pos < tokens.length) throw new Error('Missing )');
+            else throw new Error('Missing )');
             return inner;
         }
         throw new Error('Unexpected operator');
@@ -340,7 +369,8 @@ class Calculator {
      * Handle keyboard input
      */
     handleKeyboard(e) {
-        if (this.isEditable(e.target)) return;
+        if (e.defaultPrevented || e.isComposing || this.isEditable(e.target)) return;
+        if (e.key === 'Enter' && e.target.matches('button:focus-visible')) return;
         const inPanel = e.target.closest && e.target.closest('.calc-panel');
         if (inPanel && (e.key === 'Enter' || e.key === ' ')) return; // let focused panel buttons activate
 
@@ -355,6 +385,8 @@ class Calculator {
 
         const key = e.key;
         const operatorMap = { '+': '+', '-': '-', '*': '×', '/': '÷', 'x': '×', 'X': '×' };
+        // Typing into the keypad switches Enter back to equals after a mouse click.
+        if ((/^[0-9.,]$/.test(key) || operatorMap[key]) && e.target.matches('button')) e.target.blur();
 
         if (key >= '0' && key <= '9') {
             this.closePanels();
@@ -416,7 +448,11 @@ class Calculator {
         switch (action) {
             case 'clear': this.closePanels(); this.clear(); break;
             case 'delete': this.delete(); break;
-            case 'equals': this.closePanels(); this.compute(); break;
+            case 'equals':
+                this.closePanels();
+                if (this.exprInput.value.trim()) this.evaluateExpressionInput();
+                else this.compute();
+                break;
             case 'percent': this.percent(); break;
             case 'negate': this.negate(); break;
             case 'mc': this.memoryClear(); break;
@@ -452,6 +488,8 @@ class Calculator {
      * Clear calculator
      */
     clear() {
+        this.exprInput.value = '';
+        this.updateExpressionPreview();
         this.currentOperand = '0';
         this.previousOperand = '';
         this.operation = undefined;
@@ -480,6 +518,8 @@ class Calculator {
             this.currentOperand = '0';
         }
         this.shouldResetScreen = false;
+        this.lastOperation = null;
+        this.lastExpression = null;
         this.updateDisplay();
         this.saveState();
     }
@@ -488,6 +528,7 @@ class Calculator {
      * Append number to display
      */
     appendNumber(number) {
+        if (!this.operation) this.lastOperation = null;
         if (this.shouldResetScreen || !/\d/.test(this.currentOperand)) {
             this.currentOperand = '0';
             this.shouldResetScreen = false;
@@ -626,11 +667,11 @@ class Calculator {
         }
 
         const expr = {
-            a: this.formatNumber(a),
+            a: aRaw,
             op,
-            b: this.formatNumber(b)
+            b: bRaw
         };
-        this.currentOperand = this.formatNumber(cleanFloat(result));
+        this.currentOperand = decimalOperation(aRaw, op, bRaw) ?? this.formatNumber(cleanFloat(result));
         this.lastOperation = op;
         this.lastOperand = expr.b;
         this.lastExpression = chained ? null : expr;
@@ -670,6 +711,7 @@ class Calculator {
      */
     enterValue(raw) {
         if (raw == null || raw === '' || !/\d/.test(String(raw))) return;
+        this.lastOperation = null;
         this.currentOperand = String(raw);
         this.shouldResetScreen = true;
         this.waitingForOperand = false;
@@ -714,20 +756,14 @@ class Calculator {
         try {
             await navigator.clipboard.writeText(text);
         } catch (_) {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            textarea.remove();
+            this.showToast('Copy failed');
+            return;
         }
         this.showToast('Copied');
     }
 
     looksLikeExpression(text) {
-        return /[\d)%]\s*[+\-*/×÷^:]\s*[-+(\d.,]/.test(text) || (text.includes('(') && /[+\-*/×÷^]/.test(text));
+        return /[%*/×÷^:xX]|[\d)]\s*[+\-−]|\d[eE][+-]?\d/.test(text);
     }
 
     pasteText(text) {
@@ -740,8 +776,9 @@ class Calculator {
                 this.setResult(evaluateExpression(trimmed, this.format), { text: trimmed });
                 this.showToast('Pasted');
                 return;
-            } catch (_) {
-                // fall back to plain number parsing
+            } catch (error) {
+                this.showToast(error.message);
+                return;
             }
         }
 
@@ -803,10 +840,12 @@ class Calculator {
 
         panel.hidden = false;
         const toggle = this.root.querySelector(`[data-action="${name === 'history' ? 'history' : 'percent-tools'}"]`);
-        if (toggle) toggle.classList.add('active');
+        toggle.classList.add('active');
+        toggle.setAttribute('aria-expanded', 'true');
 
         if (name === 'history') {
             this.renderHistory();
+            panel.querySelector('button[aria-label]').focus();
         } else {
             this.openPercentPanel();
         }
@@ -823,7 +862,10 @@ class Calculator {
                 if (hadFocus) document.activeElement.blur();
             }
         });
-        this.root.querySelectorAll('.calc-toolbar .active').forEach((b) => b.classList.remove('active'));
+        this.root.querySelectorAll('.calc-toolbar .active').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-expanded', 'false');
+        });
         return closed;
     }
 
@@ -1007,8 +1049,9 @@ class Calculator {
     updateDisplay() {
         const current = this.formatForDisplay(this.currentOperand);
         this.currentOperandElement.textContent = current;
-        this.currentOperandElement.classList.toggle('long', current.length > 14 && current.length <= 20);
+        this.currentOperandElement.classList.toggle('long', current.length > 10 && current.length <= 20);
         this.currentOperandElement.classList.toggle('very-long', current.length > 20);
+        if (current.length > 20) this.currentOperandElement.scrollLeft = this.currentOperandElement.scrollWidth;
 
         let upper = '';
         if (this.operation != null) {
@@ -1017,6 +1060,7 @@ class Calculator {
             upper = `${this.exprToString(this.lastExpression)} =`;
         }
         this.previousOperandElement.textContent = upper;
+        this.displayElement.classList.toggle('wide', current.length > 6 || upper.length > 21);
 
         this.memoryIndicator.classList.toggle('visible', this.memory !== 0);
         this.memoryIndicator.title = `Memory: ${this.formatForDisplay(this.formatNumber(this.memory))}`;
@@ -1030,7 +1074,8 @@ class Calculator {
     /* ---------- Storage ---------- */
 
     saveState() {
-        chrome.storage.local.set({
+        this.edited = true;
+        globalThis.chrome?.storage?.local.set({
             calculatorState: {
                 previousOperand: this.previousOperand,
                 currentOperand: this.currentOperand,
@@ -1048,13 +1093,13 @@ class Calculator {
     }
 
     saveHistory() {
-        chrome.storage.local.set({ calculatorHistory: this.history });
+        globalThis.chrome?.storage?.local.set({ calculatorHistory: this.history });
     }
 
     restoreState() {
-        chrome.storage.local.get(['calculatorState', 'calculatorHistory'], (result) => {
+        globalThis.chrome?.storage?.local.get(['calculatorState', 'calculatorHistory'], (result) => {
             const s = result.calculatorState;
-            if (s) {
+            if (s && !this.edited) {
                 this.previousOperand = s.previousOperand || '';
                 this.currentOperand = s.currentOperand || '0';
                 this.operation = s.operation || undefined;
@@ -1069,25 +1114,14 @@ class Calculator {
             }
             if (Array.isArray(result.calculatorHistory)) {
                 this.history = result.calculatorHistory.slice(0, CALC_HISTORY_LIMIT);
+                if (!this.historyPanel.hidden) this.renderHistory();
             }
             this.updateDisplay();
         });
     }
 }
 
-// Initialize calculator when DOM is ready
-if (typeof document !== 'undefined') {
-    const initCalculator = () => {
-        if (document.getElementById('calculator')) new Calculator();
-    };
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initCalculator);
-    } else {
-        initCalculator();
-    }
-}
-
 // Exported for tests (ignored in the browser)
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { parseLocaleNumber, formatGrouped, evaluateExpression, cleanFloat };
+    module.exports = { parseLocaleNumber, formatGrouped, evaluateExpression, cleanFloat, decimalOperation };
 }
