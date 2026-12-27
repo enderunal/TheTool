@@ -1,0 +1,239 @@
+name: Verify and release
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify extension package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      tag_commit: ${{ steps.release_tag.outputs.commit }}
+    steps:
+      - name: Check out source and release tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22.22.x
+          cache: npm
+          cache-dependency-path: packaging/package-lock.json
+
+      - name: Read manifest version
+        id: metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync("manifest.json", "utf8")).version)')"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" != "v${version}" ]]; then
+            printf 'Tag %s does not match manifest version %s.\n' "${GITHUB_REF_NAME}" "${version}" >&2
+            exit 1
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
+      - name: Confirm the release tag is reachable from main
+        id: release_tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          set -euo pipefail
+          event_commit="$(git rev-parse "${GITHUB_SHA}^{commit}")"
+          tag_commit="$(git rev-parse "refs/tags/${GITHUB_REF_NAME}^{commit}")"
+          if [[ "$tag_commit" != "$event_commit" ]]; then
+            printf 'Tag %s does not point to the event commit.\n' "${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+          git merge-base --is-ancestor "$tag_commit" refs/remotes/origin/main || {
+            printf 'Tag %s is not reachable from main.\n' "${GITHUB_REF_NAME}" >&2
+            exit 1
+          }
+          printf 'commit=%s\n' "$tag_commit" >> "$GITHUB_OUTPUT"
+
+      - name: Install packaging dependencies
+        run: npm --prefix packaging ci --no-audit --no-fund
+
+      - name: Run extension tests
+        run: node --test tests/*.test.js
+
+      - name: Build Chrome Web Store package
+        run: node packaging/package.js
+
+      - name: Validate ZIP and write SHA-256 sidecar
+        id: package
+        shell: bash
+        env:
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          set -euo pipefail
+          zip_path="TheTool-v${VERSION}.zip"
+          checksum_path="${zip_path%.zip}.sha256"
+          unzip -tqq "$zip_path"
+          archive_version="$(unzip -p "$zip_path" manifest.json | jq -er '.version')"
+          if [[ "$archive_version" != "$VERSION" ]]; then
+            printf 'Archive manifest version %s does not match %s.\n' "$archive_version" "$VERSION" >&2
+            exit 1
+          fi
+          (
+            cd "$(dirname "$zip_path")"
+            sha256sum "$(basename "$zip_path")" > "$(basename "$checksum_path")"
+            sha256sum -c "$(basename "$checksum_path")"
+          )
+          printf 'zip_path=%s\n' "$zip_path" >> "$GITHUB_OUTPUT"
+          printf 'checksum_path=%s\n' "$checksum_path" >> "$GITHUB_OUTPUT"
+
+      - name: Collect release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          ZIP_PATH: ${{ steps.package.outputs.zip_path }}
+          CHECKSUM_PATH: ${{ steps.package.outputs.checksum_path }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          cp "$ZIP_PATH" "$CHECKSUM_PATH" "$RUNNER_TEMP/release-assets/"
+
+      - name: Upload verified package
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: extension-release-assets
+          path: ${{ runner.temp }}/release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish verified GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs:
+      - verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: release-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: extension-release-assets
+          path: ${{ runner.temp }}/release-assets
+
+      - name: Validate release assets and release record
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_TAG_COMMIT: ${{ needs.verify.outputs.tag_commit }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          RELEASE_DIRECTORY: ${{ runner.temp }}/release-assets
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          zip_name="TheTool-v${VERSION}.zip"
+          checksum_name="${zip_name%.zip}.sha256"
+          zip_path="${RELEASE_DIRECTORY}/${zip_name}"
+          checksum_path="${RELEASE_DIRECTORY}/${checksum_name}"
+          test "$tag" = "v${VERSION}"
+          unzip -tqq "$zip_path"
+          archive_version="$(unzip -p "$zip_path" manifest.json | jq -er '.version')"
+          test "$archive_version" = "$VERSION"
+          actual_checksum="$(cd "$RELEASE_DIRECTORY" && sha256sum "$zip_name")"
+          expected_checksum="$(cat "$checksum_path")"
+          if [[ "$actual_checksum" != "$expected_checksum" ]]; then
+            printf 'The downloaded ZIP does not match its SHA-256 sidecar.\n' >&2
+            exit 1
+          fi
+
+          tag_ref="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}")"
+          tag_type="$(jq -r '.object.type' <<< "$tag_ref")"
+          tag_object="$(jq -r '.object.sha' <<< "$tag_ref")"
+          if [[ "$tag_type" == "tag" ]]; then
+            tag_commit="$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/${tag_object}" --jq '.object.sha')"
+          else
+            tag_commit="$tag_object"
+          fi
+          if [[ "$tag_commit" != "$EXPECTED_TAG_COMMIT" ]]; then
+            printf 'GitHub tag %s no longer points to the verified commit.\n' "$tag" >&2
+            exit 1
+          fi
+
+          api_url="https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${tag}"
+          release_json="$RUNNER_TEMP/release.json"
+          fetch_release() {
+            curl --silent --show-error --output "$release_json" --write-out '%{http_code}' \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H 'Accept: application/vnd.github+json' \
+              -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "$api_url"
+          }
+
+          http_status="$(fetch_release)"
+          created_release=false
+          if [[ "$http_status" == "404" ]]; then
+            gh release create "$tag" "$zip_path" "$checksum_path" \
+              --verify-tag \
+              --generate-notes \
+              --title "TheTool ${VERSION}" \
+              --repo "$GITHUB_REPOSITORY"
+            http_status="$(fetch_release)"
+            created_release=true
+          fi
+          if [[ "$http_status" != "200" ]]; then
+            printf 'GitHub release lookup failed with HTTP %s.\n' "$http_status" >&2
+            cat "$release_json" >&2
+            exit 1
+          fi
+          jq -e \
+            --arg tag "$tag" \
+            --arg zip "$zip_name" \
+            --arg checksum "$checksum_name" \
+            '.tag_name == $tag
+              and .draft == false
+              and .prerelease == false
+              and ([.assets[] | select(.name == $zip)] | length) == 1
+              and ([.assets[] | select(.name == $checksum)] | length) == 1' \
+            "$release_json" >/dev/null || {
+              printf 'The existing release must be repaired manually. Its assets were left unchanged.\n' >&2
+              exit 1
+            }
+
+          published_directory="$RUNNER_TEMP/published-release-assets"
+          mkdir -p "$published_directory"
+          gh release download "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "$zip_name" \
+            --pattern "$checksum_name" \
+            --dir "$published_directory"
+          published_zip="${published_directory}/${zip_name}"
+          published_checksum="${published_directory}/${checksum_name}"
+          published_actual_checksum="$(cd "$published_directory" && sha256sum "$zip_name")"
+          if [[ "$(cat "$published_checksum")" != "$published_actual_checksum" ]]; then
+            printf 'The published ZIP does not match its SHA-256 sidecar.\n' >&2
+            exit 1
+          fi
+          unzip -tqq "$published_zip"
+          published_version="$(unzip -p "$published_zip" manifest.json | jq -er '.version')"
+          if [[ "$published_version" != "$VERSION" ]]; then
+            printf 'The published ZIP contains version %s instead of %s.\n' "$published_version" "$VERSION" >&2
+            exit 1
+          fi
+
+          if [[ "$created_release" == "true" ]]; then
+            cmp --silent "$zip_path" "$published_zip"
+            cmp --silent "$checksum_path" "$published_checksum"
+          fi
+          printf 'Release %s contains the verified ZIP and SHA-256 sidecar.\n' "$tag"

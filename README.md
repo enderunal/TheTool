@@ -4,6 +4,8 @@ A Chrome extension for quick calculations, focus sessions, planning and notes. A
 
 **[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/mfecjgfjchddmdkcpmgpkadomoflbngh)** · [GitHub Releases](https://github.com/enderunal/TheTool/releases) · [Keyboard shortcuts](#keyboard-shortcuts)
 
+**More extensions** · [UnaSession](https://chromewebstore.google.com/detail/unasession-session-tab-ma/ddkljpcfkfjfemcjjjjmanobgfeekoef) · [UnaSuspender](https://chromewebstore.google.com/detail/unasuspender-theonesuspen/kbnejigpbcogccaakoafohhkpjpdnipo)
+
 ![TheTool calculator and sidebar showing all eight tools](store/01-overview.png)
 
 ## Screenshots

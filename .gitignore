@@ -131,4 +131,7 @@ test-results/
 
 .cursorignore
 .trae/
-.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/release.yml
