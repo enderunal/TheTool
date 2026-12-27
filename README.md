@@ -1,49 +1,51 @@
-# TheTool - All-in-One Productivity Chrome Extension
+# TheTool
 
-Eight tools in one offline Chrome popup. Pick a tool from the sidebar or use Alt+1 through Alt+8. Settings opens separately and keeps your last tool selected.
+A Chrome extension for quick calculations, focus sessions, planning and notes. All eight tools work offline from the popup.
 
-Use the moon or sun in the sidebar to switch the current palette between light and dark. Settings → Appearance previews all 22 choices. A green dot in the sidebar marks a running clock.
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/mfecjgfjchddmdkcpmgpkadomoflbngh)** · [GitHub Releases](https://github.com/enderunal/TheTool/releases) · [Keyboard shortcuts](#keyboard-shortcuts)
 
-**More apps** opens Settings → About with optional links to UnaSuspender and UnaSession. Choose **Hide** to remove both the cards and the sidebar shortcut. **Show developer recommendations** on the About page restores them. This preference stays in your local Chrome profile.
+![TheTool calculator and sidebar showing all eight tools](store/01-overview.png)
+
+## Screenshots
+
+| Stopwatch and Pomodoro | Calendar and date math |
+| --- | --- |
+| [![Light stopwatch with lap splits and dark Pomodoro with focus statistics](store/02-focus.png)](store/02-focus.png) | [![Calendar with ISO week numbers and a date difference calculation](store/03-planning.png)](store/03-planning.png) |
+
+| Notes and tab lists | Countdown timer and themes |
+| --- | --- |
+| [![A travel note and a list of tabs ready to reopen](store/04-workspace.png)](store/04-workspace.png) | [![Countdown timer in Amethyst dark and the theme picker showing all 22 choices](store/05-themes.png)](store/05-themes.png) |
 
 ## Features
 
-- Calculator with expressions, percentages, memory and history.
-- Stopwatch with split times and tab-separated lap export.
-- Countdown and Pomodoro with mute controls and background alerts. Chrome may delay alarms while asleep or for short timers. Disable auto-advance in Pomodoro → Durations to stop at each phase.
-- Calendar with ISO weeks and a separate Date math tool for elapsed time and offsets.
-- Searchable, pinned notes with autosave and a detachable editor.
-- Copy tab lists and reopen them in the current window, a new window or Incognito.
+- **Calculator** supports expressions, percentages, memory and history.
+- **Stopwatch** records split times and exports laps as tab-separated values.
+- **Countdown and Pomodoro** have mute controls and background alerts. Chrome may delay alarms while asleep or for short timers. Disable auto-advance in **Pomodoro → Durations** to stop at each phase.
+- **Calendar and date math** show ISO week numbers, calculate elapsed time and add or subtract durations.
+- **Notes** are searchable, pinnable and autosaved, with a detachable editor.
+- **Tab lists** can be copied and reopened in the current window, a new window or Incognito.
 
-## ⚡ Performance Features
+Pick a tool from the sidebar or use <kbd>Alt</kbd> + <kbd>1</kbd> through <kbd>8</kbd>. A green dot marks a running clock. The sidebar moon or sun switches between light and dark, and **Settings → Appearance** previews all 22 themes. Settings opens separately and keeps your last tool selected.
 
-- **Zero animations** - Instant tool switching for maximum speed
-- **Offline-first** - All tools work without internet connection
-- **Memory efficient** - Lightweight code with minimal resource usage
+**More apps** opens **Settings → About** with optional links to UnaSuspender and UnaSession. Choose **Hide** to remove both the cards and the sidebar shortcut. **Show developer recommendations** on the About page restores them. This preference stays in your local Chrome profile.
 
 ## Installation
 
-Install TheTool from the [Chrome Web Store](https://chromewebstore.google.com/detail/mfecjgfjchddmdkcpmgpkadomoflbngh). Versioned source code and ZIP packages are available under [GitHub Releases](https://github.com/enderunal/TheTool/releases).
+Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/mfecjgfjchddmdkcpmgpkadomoflbngh), or load a copy from [GitHub Releases](https://github.com/enderunal/TheTool/releases).
 
-### Load from source
+### Load an unpacked copy
 
-1. Download or clone this repository
+1. Extract the release ZIP or clone this repository
 2. Open Chrome and navigate to `chrome://extensions/`
 3. Enable "Developer mode" (top-right toggle)
 4. Click "Load unpacked" and select the TheTool folder
 5. Pin the extension to your toolbar for quick access
 
+## Privacy
 
+Inter, icons and illustrations are bundled with the extension. TheTool has no analytics. See the [privacy policy](privacy.md) for details on permissions and local storage.
 
-## 🛡️ Privacy & Security
-
-- **Offline assets** - Inter, icons and illustrations are bundled with the extension.
-- **No tracking** - Zero analytics or user monitoring  
-- **Minimal permissions** - Only requests necessary access
-- **Open source** - Full code transparency
-
-
-## 📖 Keyboard Shortcuts Reference
+## Keyboard shortcuts
 
 | Tool | Action | Shortcut |
 |------|--------|----------|
@@ -72,8 +74,6 @@ Run `node --test tests/*.test.js` from the project directory. For the unpacked e
 
 See the [Chrome Web Store guide](store/README.md) for build instructions and the upload checklist. `node packaging/release.js` tests the ZIP and generates five screenshots and two promotional images. The upload ZIP and listing materials are collected under `dist/TheTool-v<version>/`. Only the extension ZIP goes in the dashboard's Package field.
 
-## 🤝 Contributing
+## Contributing
 
 Feel free to submit issues, fork the repository, and create pull requests for improvements.
-
-
