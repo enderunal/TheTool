@@ -11,6 +11,7 @@ TheTool has no analytics or tracking. It does not send your notes, calculations 
 - Tools, artwork and fonts work offline.
 - Notes are local by default. Existing synced notes use Chrome sync.
 - Tab lists are copied to your clipboard only when you ask.
+- More apps uses local artwork and direct Chrome Web Store links. TheTool does not track clicks. You can hide these links in Settings → About.
 
 ## Permissions
 

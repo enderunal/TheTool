@@ -55,6 +55,32 @@
                 <h1>TheTool</h1>
                 <p>Version <span id="app-version"></span></p>
             </div>
+            <section id="more-apps" aria-labelledby="more-apps-title" hidden>
+                <div class="apps-heading">
+                    <h2 id="more-apps-title" tabindex="-1">More from this developer</h2>
+                    <button id="hide-apps" aria-label="Hide recommendations and the More apps shortcut">Hide</button>
+                </div>
+                <div class="app-cards">
+                    <a href="https://chromewebstore.google.com/detail/kbnejigpbcogccaakoafohhkpjpdnipo" target="_blank" rel="noopener noreferrer">
+                        <svg class="app-mark moon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20.8 14.5A9 9 0 0 1 9.5 3.2a9 9 0 1 0 11.3 11.3Z"/>
+                            <path d="M17 3v6m-3-3h6"/>
+                        </svg>
+                        <strong>UnaSuspender</strong>
+                        <span>Put inactive tabs to sleep to free up memory.</span>
+                        <span class="store-link">Chrome Web Store ↗</span>
+                    </a>
+                    <a href="https://chromewebstore.google.com/detail/ddkljpcfkfjfemcjjjjmanobgfeekoef" target="_blank" rel="noopener noreferrer">
+                        <svg class="app-mark windows" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="7" width="15" height="14" rx="2"/>
+                            <path d="M7 3h12a2 2 0 0 1 2 2v12M3 11h15"/>
+                        </svg>
+                        <strong>UnaSession</strong>
+                        <span>Save and switch between groups of tabs and windows.</span>
+                        <span class="store-link">Chrome Web Store ↗</span>
+                    </a>
+                </div>
+            </section>
             <h2>Keyboard shortcuts</h2>
             <ul class="shortcuts">
                 <li>Switch tools <kbd>Alt + 1–8</kbd></li>
@@ -69,6 +95,7 @@
                 <button id="privacy-policy">Privacy policy</button>
                 <button id="license">License</button>
                 <button id="report-issue">Report an issue ↗</button>
+                <button id="show-apps" hidden>Show developer recommendations</button>
             </div>
         </section>
     </main>

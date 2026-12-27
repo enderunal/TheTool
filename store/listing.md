@@ -24,13 +24,25 @@ Check a deadline, run a focus session or jot something down without leaving your
 
 Use Alt+1 through Alt+8 inside the popup to switch tools. Choose from 22 light and dark themes or switch modes from the sidebar.
 
-The tools work offline. Notes are local by default. Existing synced notes use Chrome sync. Opening links requires access to the destination sites. TheTool has no ads, analytics or developer-operated data service.
+The tools work offline. Notes are local by default. Existing synced notes use Chrome sync. TheTool has no analytics or developer-operated data service.
 
-## What's new in 1.4.1
+More apps opens a short list of optional extensions from the same developer. You can hide these recommendations and the sidebar shortcut in Settings → About. The links open the Chrome Web Store only when you select them.
+
+## What's new in 1.4.2
 
 The new sidebar labels all eight tools and shows which clocks are running. Switch between light and dark with one click, preview themes in Settings and edit notes in a separate window. This update also improves timer recovery, note autosave, calculator precision and month-end navigation. If Incognito access is unavailable, TheTool leaves the list in place instead of reopening it in a regular window.
 
 ## Dashboard reference — not part of the description
+
+**Existing item:** https://chromewebstore.google.com/detail/mfecjgfjchddmdkcpmgpkadomoflbngh
+
+**Language and category:** English. Keep the existing Tools category if it remains available.
+
+**Support:** https://github.com/enderunal/TheTool/issues
+
+**Privacy policy:** Keep the existing public HTTPS policy URL if it matches privacy.md. If using https://github.com/enderunal/TheTool/blob/main/privacy.md, check the live text without signing in first. Local edits do not change that page.
+
+**Privacy disclosures:** Review Web history (tab titles and URLs), user-provided content (notes and calculations), and existing Chrome sync preferences against the dashboard definitions. The extension processes this data to provide the tools, not for analytics, targeting or resale. The recommendations are static, can be hidden, and open the store only on request.
 
 **Single purpose:** Provide quick, user-initiated productivity tasks in a single toolbar workspace without navigating away from the current page.
 

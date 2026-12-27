@@ -4,6 +4,8 @@ Eight tools in one offline Chrome popup. Pick a tool from the sidebar or use Alt
 
 Use the moon or sun in the sidebar to switch the current palette between light and dark. Settings → Appearance previews all 22 choices. A green dot in the sidebar marks a running clock.
 
+**More apps** opens Settings → About with optional links to UnaSuspender and UnaSession. Choose **Hide** to remove both the cards and the sidebar shortcut. **Show developer recommendations** on the About page restores them. This preference stays in your local Chrome profile.
+
 ## Features
 
 - Calculator with expressions, percentages, memory and history.
@@ -19,9 +21,12 @@ Use the moon or sun in the sidebar to switch the current palette between light a
 - **Offline-first** - All tools work without internet connection
 - **Memory efficient** - Lightweight code with minimal resource usage
 
-## 🎯 Quick Start
+## Installation
 
-### Installation
+Install TheTool from the [Chrome Web Store](https://chromewebstore.google.com/detail/mfecjgfjchddmdkcpmgpkadomoflbngh). Versioned source code and ZIP packages are available under [GitHub Releases](https://github.com/enderunal/TheTool/releases).
+
+### Load from source
+
 1. Download or clone this repository
 2. Open Chrome and navigate to `chrome://extensions/`
 3. Enable "Developer mode" (top-right toggle)
@@ -65,7 +70,7 @@ Run `node --test tests/*.test.js` from the project directory. For the unpacked e
 
 ## Chrome Web Store
 
-See [[store/README]] for build instructions and the upload checklist. `node packaging/release.js` tests the ZIP and generates five screenshots and two promotional images. The upload ZIP and listing materials are collected under `dist/TheTool-v<version>/`. Only the extension ZIP goes in the dashboard's Package field.
+See the [Chrome Web Store guide](store/README.md) for build instructions and the upload checklist. `node packaging/release.js` tests the ZIP and generates five screenshots and two promotional images. The upload ZIP and listing materials are collected under `dist/TheTool-v<version>/`. Only the extension ZIP goes in the dashboard's Package field.
 
 ## 🤝 Contributing
 

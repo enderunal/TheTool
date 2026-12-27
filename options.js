@@ -18,7 +18,23 @@ async function initializeOptions() {
     const cards = [...document.querySelectorAll('.theme-card')];
     const storage = chrome.storage.local;
     document.getElementById('app-version').textContent = chrome.runtime.getManifest().version;
-    const saved = await storage.get(['currentTheme', 'theme', 'activeOptionsTab']);
+    const saved = await storage.get(['currentTheme', 'theme', 'activeOptionsTab', 'hideDeveloperApps']);
+    const recommendations = document.getElementById('more-apps');
+    const showApps = document.getElementById('show-apps');
+    const hideApps = document.getElementById('hide-apps');
+
+    function displayRecommendations(hidden) {
+        recommendations.hidden = hidden;
+        showApps.hidden = !hidden;
+    }
+
+    async function setRecommendationsHidden(hidden) {
+        await storage.set({ hideDeveloperApps: hidden });
+        displayRecommendations(hidden);
+        (hidden ? showApps : recommendations.querySelector('a')).focus();
+    }
+    hideApps.onclick = () => setRecommendationsHidden(true);
+    showApps.onclick = () => setRecommendationsHidden(false);
 
     function showTab(tab) {
         for (const button of tabs) {
@@ -40,15 +56,26 @@ async function initializeOptions() {
         }
     }
 
-    showTab(tabs.find(tab => tab.dataset.tab === saved.activeOptionsTab) || tabs[0]);
+    const requestedApps = location.hash === '#more-apps';
+    const initialTab = requestedApps ? 'about' : saved.activeOptionsTab;
+    showTab(tabs.find(tab => tab.dataset.tab === initialTab) || tabs[0]);
     showTheme(saved.currentTheme || saved.theme || 'classic');
+    displayRecommendations(!!saved.hideDeveloperApps);
+    if (requestedApps && !recommendations.hidden) {
+        recommendations.scrollIntoView({ block: 'nearest' });
+        document.getElementById('more-apps-title').focus({ preventScroll: true });
+    }
     chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.hideDeveloperApps) {
+            displayRecommendations(!!changes.hideDeveloperApps.newValue);
+        }
         if (area === 'local' && changes.currentTheme && changes.currentTheme.newValue !== document.body.dataset.theme) {
             showTheme(changes.currentTheme.newValue);
         }
     });
     tabs.forEach((tab, i) => {
         tab.onclick = () => {
+            if (location.hash) history.replaceState(null, '', location.pathname);
             showTab(tab);
             storage.set({ activeOptionsTab: tab.dataset.tab });
         };

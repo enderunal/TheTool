@@ -20,6 +20,10 @@ test('TheTool popup: existing data, navigation, shortcuts and persistence', asyn
     const origin = new URL(worker.url()).host;
     const page = await context.newPage();
     const errors = [];
+    const storeVisits = [];
+    context.on('request', request => {
+        if (request.url().startsWith('https://chromewebstore.google.com/')) storeVisits.push(request.url());
+    });
     context.on('requestfailed', request => {
         if (request.url().startsWith(`chrome-extension://${origin}/`)) {
             errors.push(`${request.url()} ${request.failure()?.errorText}`);
@@ -207,6 +211,47 @@ test('TheTool popup: existing data, navigation, shortcuts and persistence', asyn
     assert.deepEqual(metrics.overflow, []);
     await page.reload();
     await page.locator('#datetime-calc.active').waitFor();
+    const appsTab = context.waitForEvent('page');
+    await page.click('#more-apps-button');
+    const apps = await appsTab;
+    apps.on('pageerror', error => errors.push(String(error)));
+    await apps.waitForURL(`chrome-extension://${origin}/options.html#more-apps`);
+    const cards = apps.locator('#more-apps a');
+    await cards.first().waitFor();
+    assert.equal(await cards.count(), 2);
+    assert.equal(await get('activeTab'), 'datetime-calc');
+    assert.equal(await get('activeOptionsTab'), undefined);
+    assert.deepEqual(storeVisits, []);
+    await snapshot('more-apps', apps);
+    const ids = ['kbnejigpbcogccaakoafohhkpjpdnipo', 'ddkljpcfkfjfemcjjjjmanobgfeekoef'];
+    // Exercise the native links without contacting the store or mocking a privileged page.
+    await context.setOffline(true);
+    for (const [i, id] of ids.entries()) {
+        const card = cards.nth(i);
+        const url = `https://chromewebstore.google.com/detail/${id}`;
+        assert.equal(await card.getAttribute('rel'), 'noopener noreferrer');
+        const [listing] = await Promise.all([
+            context.waitForEvent('page'), i === 0 ? card.press('Enter') : card.click()
+        ]);
+        const found = await worker.evaluate(async href =>
+            (await chrome.tabs.query({})).some(tab => [tab.url, tab.pendingUrl].includes(href)), url);
+        assert.ok(found, `Expected a new tab pointing to ${url}`);
+        await listing.close();
+    }
+    await context.setOffline(false);
+    await apps.click('#hide-apps');
+    await page.locator('#more-apps-button').waitFor({ state: 'hidden' });
+    await Promise.all([apps.reload(), page.reload()]);
+    await apps.locator('#show-apps').waitFor();
+    await page.locator('#datetime-calc.active').waitFor();
+    assert.equal(await cards.first().isVisible(), false);
+    assert.equal(await page.locator('#more-apps-button').isVisible(), false);
+    await apps.click('#show-apps');
+    await page.locator('#more-apps-button').waitFor();
+    await apps.setViewportSize({ width: 360, height: 720 });
+    assert.equal(await apps.evaluate(() => document.documentElement.scrollWidth), 360);
+    assert.equal(await page.evaluate(() => document.querySelector('aside').scrollHeight <= innerHeight), true);
+    await apps.close();
     const settings = context.waitForEvent('page');
     await page.click('#options-button');
     const options = await settings;

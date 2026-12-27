@@ -3,7 +3,7 @@
     const storage = globalThis.chrome?.storage;
     const expanded = new URLSearchParams(location.search).has('note');
     const keys = ['currentTheme', 'theme', 'activeTab'];
-    if (!expanded) keys.push('timerState', 'pomodoroState', 'stopwatchRunning');
+    if (!expanded) keys.push('timerState', 'pomodoroState', 'stopwatchRunning', 'hideDeveloperApps');
     const preferences = storage?.local.get(keys);
     const tabs = [...document.querySelectorAll('[data-tab]')];
     const initialized = new Set();
@@ -77,6 +77,9 @@
         else location.href = 'options.html';
     });
 
+    const moreApps = document.getElementById('more-apps-button');
+    moreApps.onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('options.html#more-apps') });
+
     const appearance = document.getElementById('appearance');
     function applyTheme(theme) {
         document.body.dataset.theme = theme;
@@ -91,6 +94,9 @@
         storage?.local.set({ currentTheme: theme, theme });
     });
     storage?.onChanged.addListener((changes, area) => {
+        if (!expanded && area === 'local' && changes.hideDeveloperApps) {
+            moreApps.hidden = !!changes.hideDeveloperApps.newValue;
+        }
         if (area === 'local' && (changes.currentTheme || changes.theme)) {
             applyTheme(changes.currentTheme?.newValue || changes.theme?.newValue || 'classic');
         }
@@ -100,6 +106,7 @@
         const saved = await preferences?.catch(() => ({})) ?? {};
         applyTheme(saved.currentTheme || saved.theme || 'classic');
         if (!expanded && storage) {
+            moreApps.hidden = !!saved.hideDeveloperApps;
             document.getElementById('tab-stopwatch').classList.toggle('running', !!saved.stopwatchRunning);
             initializeTimer(saved.timerState);
             initializePomodoro(saved.pomodoroState);

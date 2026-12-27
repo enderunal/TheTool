@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "TheTool - All-in-One Productivity Tools",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "description": "Calculator, stopwatch, countdown, Pomodoro, calendar, notes, tab lists and date math in one offline popup.",
     "permissions": [
         "storage",
